@@ -19,3 +19,18 @@ RollingThunder_v0.4_AGA.lha
 
 # Redundant Indianapolis 500 performance variant.
 Indianapolis500Performance_v1.0_0686.lha
+
+# Redundant dlfrsilver Elvira variants.
+Elvira*dlfrsilver*.lha
+
+# Redundant AGA/RTG variants.
+AnotherWorld_v1.1_AGA_RTG.lha
+Flashback_v1.0_AGA_RTG.lha
+
+# Redundant staged AGA variants.
+Loom_v1.0_AGA.lha
+WizardOfWor_v1.0_AGA_dlfrsilver.lha
+
+# Redundant staged PolyPlay variants.
+PolyPlay_v1.0.lha
+PolyPlay_v1.0_De.lha
