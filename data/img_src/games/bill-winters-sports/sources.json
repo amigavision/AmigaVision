@@ -1,0 +1,38 @@
+[
+  {
+    "slot": 2,
+    "url": "https://img.itch.zone/aW1hZ2UvNDc4MTk1MS8zMDE1NjgwOS5wbmc=/original/0YGQt5.png",
+    "source_size": [
+      2560,
+      1440
+    ],
+    "normalization": "Fit full publisher capture with preserved aspect ratio; source contains emulator display filtering. Native-resolution capture still desirable."
+  },
+  {
+    "slot": 3,
+    "url": "https://img.itch.zone/aW1hZ2UvNDc4MTk1MS8zMDEyNTQ3My5wbmc=/original/fjWE0f.png",
+    "source_size": [
+      2560,
+      1440
+    ],
+    "normalization": "Fit full publisher capture with preserved aspect ratio; source contains emulator display filtering. Native-resolution capture still desirable."
+  },
+  {
+    "slot": 4,
+    "url": "https://img.itch.zone/aW1hZ2UvNDc4MTk1MS8zMDEyNTUyOS5wbmc=/original/jLCAy0.png",
+    "source_size": [
+      2560,
+      1440
+    ],
+    "normalization": "Fit full publisher capture with preserved aspect ratio; source contains emulator display filtering. Native-resolution capture still desirable."
+  },
+  {
+    "slot": 5,
+    "url": "https://img.itch.zone/aW1hZ2UvNDc4MTk1MS8zMDEyNTM2My5wbmc=/original/%2B1Aonk.png",
+    "source_size": [
+      2560,
+      1440
+    ],
+    "normalization": "Fit full publisher capture with preserved aspect ratio; source contains emulator display filtering. Native-resolution capture still desirable."
+  }
+]
