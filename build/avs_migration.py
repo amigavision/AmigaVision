@@ -58,3 +58,31 @@ def migrate_staged_base(root):
     for font in (root / 'Fonts').glob('AVS*.font'):
         data = font.read_bytes()
         font.write_bytes(data.replace(b'AGS', b'AVS'))
+
+
+def migrate_language_category(launcher):
+    """Merge the old category name into Other Languages in reused menu trees."""
+    import shutil
+    root = Path(launcher)
+    old = root/'Non-English.avs'
+    new = root/'Other Languages.avs'
+    if old.is_dir():
+        new.mkdir(exist_ok=True)
+        for path in sorted(old.rglob('*')):
+            relative = path.relative_to(old)
+            destination = new/relative
+            if path.is_dir():
+                destination.mkdir(parents=True, exist_ok=True)
+            elif not destination.exists():
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                path.rename(destination)
+        shutil.rmtree(old)
+    # Keep current artwork/notes when both spellings exist in a cache.
+    for path in root.glob('Non-English.*'):
+        if not path.is_file():
+            continue
+        destination = path.with_name('Other Languages' + path.name[len('Non-English'):])
+        if destination.exists():
+            path.unlink()
+        else:
+            path.rename(destination)
