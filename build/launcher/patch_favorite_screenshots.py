@@ -5,6 +5,8 @@ import struct
 TAG=b'AVSFAVS1'
 ORIGINAL=bytes.fromhex('48e7fffe')
 def remove_patch(data):
+ from patch_parent_label import remove_patch as remove_parent
+ data=remove_parent(data)
  end=32+struct.unpack_from('>I',data,28)[0]*4
  if data[end-12:end-4]!=TAG:return data
  size=struct.unpack_from('>I',data,end-4)[0]
@@ -14,8 +16,11 @@ def remove_patch(data):
  for hook in hooks:result[32+hook:32+hook+4]=ORIGINAL
  return bytes(result)
 def patch(data):
+ from patch_parent_label import remove_patch as remove_parent
+ outer=data
+ data=remove_parent(data)
  end=32+struct.unpack_from('>I',data,28)[0]*4;size=end-32
- if data[end-12:end-4]==TAG:return data
+ if data[end-12:end-4]==TAG:return outer
  tag=data.find(b'AVSDIV14',32,end)
  if tag<0:raise ValueError('Expected native Favorites extension')
  values=struct.unpack_from('>20I',data,tag+8);base=values[0]
