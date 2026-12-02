@@ -442,6 +442,13 @@ def make_entries(
             n = name[0]
             options = name[1]
 
+        # Joint chart positions share a number; the next entry continues from it.
+        if ordering == "ranked" and options and "rank_number" in options:
+            options = options.copy()
+            pos = options.pop("rank_number")
+            if type(pos) is not int or pos < 1:
+                raise ValueError(f"Invalid rank_number for {n}: {pos!r}")
+
         # use preferred entry if found, except when name was ID-like
         lookup_start = perf_counter()
         informational = bool(options and options.get("informational"))

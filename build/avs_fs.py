@@ -73,7 +73,7 @@ def calculate_pfs_partitions(clone_path, image_size_bytes=0, boot_extra_bytes=0)
     partitions = [] # (partition name, cylinders)
     for f in sorted(os.listdir(clone_path)):
         if util.is_dir(util.path(clone_path, f)) and is_amiga_devicename(f):
-            mb_free = 80 if f == "DH0" else 40
+            mb_free = 40
             cyls = math.ceil((FS_OVERHEAD * (util.get_dir_size(util.path(clone_path, f), BLOCK_SIZE) + (mb_free * 1024 * 1024)) + (boot_extra_bytes if f == "DH0" else 0)) / cylinder_size)
             partitions.append(("DH" + str(len(partitions)), cyls))
             total_cyls += cyls

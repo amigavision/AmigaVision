@@ -1,0 +1,26 @@
+{
+  "amigapower94.jpg": {
+    "url": "https://www.abandonware-france.org/abw_images/magazines/web_cover_numero-4253_amiga-power.jpg",
+    "issue": 37,
+    "size": [
+      730,
+      1000
+    ]
+  },
+  "amigapower95.jpg": {
+    "url": "https://www.abandonware-france.org/abw_images/magazines/web_cover_numero-4265_amiga-power.jpg",
+    "issue": 49,
+    "size": [
+      730,
+      1000
+    ]
+  },
+  "amigapower96.jpg": {
+    "url": "https://www.abandonware-france.org/abw_images/magazines/web_cover_numero-4279_amiga-power.jpg",
+    "issue": 64,
+    "size": [
+      730,
+      1000
+    ]
+  }
+}

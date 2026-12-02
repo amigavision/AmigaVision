@@ -236,7 +236,7 @@
     - Xenon2
     - LostTreasuresOfInfocom
 
-  - Amiga Power Top 100 (1991):
+  - Amiga Power Top 100 - 1991:
     - ordering: "ranked"
     - note: The Top 100 games for the Commodore Amiga according to UK games magazine Amiga Power in 1991
     - image: { op: "pi", path: "list/amigapower91.jpg" }
@@ -341,7 +341,7 @@
     - Xybots
     - GrandMonsterSlam
 
-  - Amiga Power Top 100 (1992):
+  - Amiga Power Top 100 - 1992:
     - ordering: "ranked"
     - note: The Top 100 games for the Commodore Amiga according to UK games magazine Amiga Power in 1992
     - image: { op: "pi", path: "list/amigapower92.jpg" }
@@ -446,7 +446,7 @@
     - CovertAction
     - GoldenAxe
 
-  - Amiga Power Top 100 (1993):
+  - Amiga Power Top 100 - 1993:
     - ordering: "ranked"
     - note: The Top 100 games for the Commodore Amiga according to UK games magazine Amiga Power in 1993
     - image: { op: "pi", path: "list/amigapower93.jpg" }
@@ -550,6 +550,325 @@
     - SpaceCrusade
     - Switchblade2
     - GTSoccerChallenge
+
+  # Rankings checked against https://amr.abime.net/amr_amiga_power_top_100.php
+  # Requested in https://github.com/amigavision/AmigaVision/issues/545#issuecomment-7349577854
+  - Amiga Power Top 100 - 1994:
+    - ordering: "ranked"
+    - note: The Top 100 games for the Commodore Amiga according to UK games magazine Amiga Power in 1994
+    - image: { op: "pi", path: "list/amigapower94.jpg" }
+    - SensibleSoccer
+    - CannonFodder
+    - Speedball2
+    - DynaBlaster
+    - FormulaOneGrandPrix
+    - RainbowIslands
+    - KnightsOfTheSky
+    - Exile
+    - Syndicate
+    - PinballFntsies
+    - Apidya
+    - GemX
+    - Wizkid
+    - Dune2
+    - DesertStrike
+    - F1
+    - MicroMachines
+    - Hunter
+    - SecondSamurai
+    - Lemmings2
+    - CabaretAsteroids
+    - Gunship2000
+    - Stardust
+    - RodLand
+    - HeadOverHeels
+    - Flashback
+    - MortalKombat
+    - RType2
+    - ChaosEngine
+    - StuntCarRacer
+    - DefenderAcidAmigaPower
+    - DGeneration
+    - LiberationCD32
+    - SimCity
+    - OverkillAGA
+    - Seek&DestroyAGA
+    - YoJoe
+    - Settlers
+    - SkidmarksAGA
+    - LamborghiniAmericanChllng
+    - Blob
+    - BeneathAStlSky
+    - Pang
+    - NoSecondPrize
+    - SabreTeamAGA
+    - ArcherMacLeansPool
+    - NaughtyOnes
+    - Putty
+    - Uridium2
+    - Civilization
+    - TetrisPro
+    - IK+
+    - PacificIslands
+    - F29Retaliator
+    - BluesBrothers
+    - BobsBadDay
+    - NickFaldosChampGolf
+    - HistoryLine
+    - BubbaNStix
+    - Ishar2
+    - ScoobyDoo&ScrappyDoo
+    - MonkeyIsland2
+    - SWIV
+    - SoccerKid
+    - FuryOfTheFurries
+    - LureOfTheTemptress
+    - ParasolStars
+    - Virus
+    - AlienBreed2
+    - Nebulus
+    - HiredGuns
+    - Lotus
+    - EMotion
+    - Walker
+    - AnotherWorld
+    - PinballDreams
+    - TearawayThomas
+    - CarrierCommand
+    - RType
+    - Populous
+    - MonsterBusiness
+    - Llamatron
+    - BostonBombClubFast
+    - KidGloves
+    - WorldClassRugby
+    - SuperHangOn
+    - Alien3
+    - BrutalFootball
+    - BugBomber
+    - Zool2
+    - Projectyle
+    - OneStepBeyond
+    - Klax
+    - Sentinel
+    - Switchblade2
+    - Shanghai
+    - Sleepwalker
+    - Jetstrike
+    - Pong
+    - Frontier
+
+  - Amiga Power Top 100 - 1995:
+    - ordering: "ranked"
+    - note: The Top 100 games for the Commodore Amiga according to UK games magazine Amiga Power in 1995
+    - image: { op: "pi", path: "list/amigapower95.jpg" }
+    - SensibleSoccer
+    - GravityForce2
+    - GuardianCD32
+    - CannonFodder
+    - DynaBlaster
+    - MicroMachines
+    - SecretOfMonkeyIsland
+    - MonkeyIsland2: { rank_number: 7 }
+    - Syndicate
+    - KnightsOfTheSky
+    - PinballIllusionsAGA
+    - ShadowFighter
+    - Speedball2
+    - Civilization
+    - PuttySquad
+    - Zeewolf
+    - Dune2
+    - PGAEuropeanTour
+    - F1
+    - Settlers
+    - SuperStardustAGA
+    - DGeneration
+    - ChaosEngine
+    - DefenderAcidAmigaPower
+    - HeadOverHeels
+    - NoSecondPrize
+    - StuntCarRacer
+    - RodLand
+    - JetstrikeAGA
+    - OverkillAGA
+    - RainbowIslands
+    - K240
+    - Walker
+    - PinballFntsies
+    - FormulaOneGrandPrix
+    - SimCity
+    - Exile
+    - SuperSkidmarks
+    - SuperLeagueManager
+    - CabaretAsteroids
+    - EmpireSoccer94
+    - TetrisPro
+    - SWOS
+    - SabreTeamAGA
+    - Llamatron
+    - Gunship2000
+    - Bloodnet
+    - LiberationCD32
+    - ThemePark
+    - OnTheBallWCE
+    - HiredGuns
+    - Banshee
+    - FuryOfTheFurries
+    - SuperHangOn
+    - Lotus2
+    - Lemmings2
+    - Virus
+    - Roadkill
+    - DesertStrike
+    - LamborghiniAmericanChllng
+    - CarrierCommand
+    - Flashback
+    - IK+
+    - Populous2
+    - Elite
+    - RType2
+    - F29Retaliator
+    - PacificIslands
+    - ArcherMacLeansPool
+    - Seek&DestroyAGA
+    - Blob
+    - BubbleAndSqueak
+    - BeneathAStlSky
+    - Klax
+    - RailroadTycoon
+    - Dune
+    - BattleIsle&DataDisks: { disp_name: "Battle Isle 93", slave_args: "CUSTOM1=5", note: "The Moon of Chromos" }
+    - GemX
+    - Hunter
+    - SecondSamurai
+    - BostonBombClubFast
+    - Pacmania
+    - BobsBadDay
+    - AladdinAGA
+    - RoboCop3
+    - Goblins3
+    - PremierManager3
+    - LostTreasuresOfInfocom
+    - FlyHarder
+    - MortalKombat
+    - ClassicPucman
+    - SWIV
+    - OneStepBeyond
+    - Starglider2
+    - BubbaNStix
+    - Ultima6
+    - AnotherWorld
+    - Pang
+    - Apidya
+    - PoolOfRadiance
+    - CannonFodder2
+
+  - Amiga Power Top 100 - 1996:
+    - ordering: "ranked"
+    - note: The Top 100 games for the Commodore Amiga according to UK games magazine Amiga Power in 1996
+    - image: { op: "pi", path: "list/amigapower96.jpg" }
+    - SWOS
+    - GravityPower
+    - GuardianCD32
+    - ColonizationAGA
+    - DynaBlaster
+    - CannonFodder
+    - Syndicate
+    - Exile
+    - Speedball2
+    - KnightsOfTheSky
+    - ChaosEngine
+    - AlienBreed3D
+    - SlamTilt
+    - MicroMachines
+    - RainbowIslands
+    - RodLand
+    - Zeewolf2
+    - GloomAGA
+    - SecretOfMonkeyIsland
+    - MonkeyIsland2: { rank_number: 19 }
+    - ShadowFighter
+    - Dune2
+    - SuprTennisChmps
+    - PinballIllusionsAGA
+    - SuperSkidmarks
+    - Settlers
+    - SuperStardustAGA
+    - FormulaOneGrandPrix
+    - JetstrikeAGA
+    - StuntCarRacer
+    - OverkillAGA
+    - Wizkid
+    - HeadOverHeels
+    - SimCity
+    - SuperFoulEgg
+    - CarVup
+    - EmpireSoccer94
+    - NoSecondPrize
+    - TetrisPro
+    - Banshee
+    - DGeneration
+    - Gunship2000
+    - SabreTeamAGA
+    - CabaretAsteroids
+    - RoadkillCD32
+    - SuperLeagueManager
+    - GemX
+    - DefenderAcidAmigaPower
+    - SuperHangOn
+    - Walker
+    - YoJoe
+    - BluesBrothers
+    - K240
+    - Flashback
+    - Lemmings2
+    - EMotion
+    - CarrierCommand
+    - WarInTheGulf
+    - Mercenary
+    - KidGloves
+    - SuperObliteration
+    - LiberationCD32
+    - LegendsAGA
+    - Blob
+    - RailroadTycoon
+    - IK+
+    - F1
+    - Lotus
+    - FlyHarder
+    - TotalFootball
+    - BloodnetAGA
+    - ThemePark
+    - Harlequin
+    - Hunter
+    - BostonBombClubFast
+    - LamborghiniAmericanChllng
+    - Pacmania
+    - LaserSquad
+    - Klax
+    - SWIV
+    - SoccerKid
+    - ArcadePoolAGA
+    - WorldClassRugby
+    - Llamatron
+    - BeneathAStlSky
+    - Switchblade2
+    - DesertStrike
+    - Virus
+    - Apidya
+    - PremierManager3
+    - RType2
+    - Elite
+    - BubbleAndSqueak
+    - Projectyle
+    - F29Retaliator
+    - SecondSamurai
+    - NewZealandStory
+    - BobsBadDay
+    - Kill-the-Prez: { unavailable: true, note: "An Amiga Power joke; not a real game." }
+    - Tankkk
+    - BaseJumpers
 
   - EAB Top 20 Exclusives:
     - ordering: "ranked"

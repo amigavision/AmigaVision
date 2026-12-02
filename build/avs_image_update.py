@@ -212,7 +212,7 @@ def layout_from_entries(entries, partitions, image_size_bytes, boot_extra_bytes)
     """Choose a layout only for full rebuilds, using the existing content manifest."""
     cylinder = 512 * 16 * 63
     sizes = payload_sizes(entries, partitions)
-    layout = [[v, math.ceil((1.05 * (size + (80 if v == 'DH0' else 40) * 1024**2)
+    layout = [[v, math.ceil((1.05 * (size + 40 * 1024**2)
                             + (boot_extra_bytes if v == 'DH0' else 0)) / cylinder)]
               for v, size in sizes.items()]
     if image_size_bytes:

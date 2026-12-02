@@ -275,8 +275,9 @@ image and manifest. A lock prevents concurrent clones to the same output.
 
 Main and ECS images are capped at **15,800,000,000 bytes (15.8 GB decimal)**,
 rounded down to whole cylinders, leaving room for PiStorm boot partitions on
-16 GB SD cards. DH0 receives its normal free-space reserve plus
-**100,000,000 extra bytes (100 MB decimal)**. DH1 gets the rest of the image.
+16 GB SD cards. DH0 receives a **40 MiB free-space reserve**, plus the filesystem
+overhead allowance. No extra boot reserve is added by default; use
+`--boot-extra-bytes` to request one. DH1 gets the rest of the image.
 The Mini keeps its existing payload-sized allocation for FAT32 compatibility.
 
 Once an image is built, its partition boundaries stay fixed during incremental
