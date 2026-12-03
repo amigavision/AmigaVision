@@ -6,11 +6,21 @@
  dc.l update_query-PATCH_BASE,query_selectable-PATCH_BASE,load_image_guard-PATCH_BASE,load_text_guard-PATCH_BASE
  dc.l render_step-PATCH_BASE,render_item-PATCH_BASE,clear_preview-PATCH_BASE
  dc.l sync_cursor-PATCH_BASE,serialize_search-PATCH_BASE,reload_guard-PATCH_BASE
+ dc.l zoom_actions-PATCH_BASE,zoom_read-PATCH_BASE,zoom_geometry-PATCH_BASE,zoom_draw-PATCH_BASE
+ dc.l zoom_state-PATCH_BASE,zoom_plane-PATCH_BASE,zoom_file-PATCH_BASE,zoom_path-PATCH_BASE
 
 actions:
  movem.l d0-d7/a0-a6,-(sp)
  lea state(pc),a3
  move.l d4,4(a3)
+ bsr zoom_actions
+ lea state(pc),a3
+ cmp.l #3,d0
+ beq zoom_resumed
+ cmp.l #2,d0
+ beq action_done
+ tst.l d0
+ bne consume
  tst.l 48(a3)
  beq normal_action
  cmp.l #$45,8(a3)
@@ -179,6 +189,11 @@ exit_search:
  bra consume
 key_released:
  clr.l 12(a3)
+ bra action_done
+zoom_resumed:
+ clr.l 24(sp)
+ clr.l 8(sp)
+ move.l #14,-32(a5) ; immediate thumbnail already requested; skip native load_text
  bra action_done
 consume:
  clr.l 24(sp)
@@ -363,6 +378,23 @@ redraw_query:
  moveq #0,d6
  bsr render_item
  lea state(pc),a3
+ ; Spacer text and pixels must stay blank after cached-window transitions.
+ move.l 4(a3),a0
+ move.l 8(a0),a0
+ move.l 20(a0),a0
+ move.l 4(a0),d5
+ move.l d5,a0
+ clr.l 4(a0)
+ move.l #4,8(a0)
+ move.l (a0),a1
+ move.l a1,d0
+ beq spacer_cleared_again
+ clr.b (a1)
+ clr.w -2(a1)
+spacer_cleared_again:
+ moveq #1,d6
+ bsr render_item
+ lea state(pc),a3
  move.l #1,92(a3)
  move.l d7,d0
  cmp.w #0,d0
@@ -377,7 +409,7 @@ redraw_query:
  lea state(pc),a3
 redraw_input:
  pea 0.w
- pea 0.w
+ pea 1.w
  move.l 4(a3),a0
  move.l (a0),a1
  move.l 28(a1),a1
@@ -658,21 +690,6 @@ blank_initial:
  move.l #1,88(a3)
  move.l #1,76(a3)
  move.l #1,92(a3)
- move.l 4(a3),a0
- move.l 8(a0),a0
- move.l 20(a0),a0
- move.l 4(a0),d5
- moveq #1,d6
- bsr render_item
- lea state(pc),a3
- pea 1.w
- pea 1.w
- move.l 4(a3),a0
- move.l (a0),a1
- move.l 28(a1),a1
- jsr (a1)
- addq.l #8,sp
- lea state(pc),a3
  bsr redraw_query
  move.l #1,(sp)
 refresh_done:
@@ -741,6 +758,7 @@ cleanup:
  movem.l (sp)+,d0-d7/a0-a6
  bra.w OLD_CLEANUP
 release_buffers:
+ bsr zoom_restore
  lea state(pc),a3
  move.l 24(a3),d0
  beq free_output
@@ -902,6 +920,11 @@ cursor_text:
  tst.l (a2)
  beq text_only
  move.l 4(a2),a2
+ move.l 8(a2),a3
+ move.l 20(a3),a3
+ move.l 4(a3),a3
+ cmpa.l (a3),a0
+ beq cursor_done ; never render the spacer, including native window rebuilds
  cmp.w #0,36(a2)
  bne text_only
  move.l 8(a2),a2
@@ -954,6 +977,9 @@ native_empty:
 ; Defense at the actual load entry points, independent of screenshot timers.
 loading_allowed:
  move.l a1,-(sp)
+ lea zoom_state(pc),a1
+ tst.l (a1)
+ bne suppress_load
  lea state(pc),a1
  tst.l (a1)
  beq allow_load
@@ -1129,6 +1155,8 @@ render_item:
  subq.l #1,d3
  move.l 24(a2),a1
  jsr -306(a6)
+ cmp.l #1,d6
+ beq painted_row
  move.l d5,a0
  move.l 4(a0),d0
  and.l #$ffff,d0
@@ -1256,11 +1284,15 @@ serialize_search:
  pea 0.w
  pea 0.w
  pea 0.w
- bra.w $5252
+ lea serialize_search(pc),a1
+ adda.l #$5252-serialize_search,a1
+ jmp (a1)
 native_serialize:
  move.l d4,a0
  move.l 8(a0),a0
- bra.w $522c
+ lea native_serialize(pc),a1
+ adda.l #$522c-native_serialize,a1
+ jmp (a1)
 
 ; Recover menu-position files saved by earlier experimental search binaries.
 reload_guard:
@@ -1362,6 +1394,7 @@ clear_slot:
 cleared_results:
  lea state(pc),a3
  rts
+ include "qr_zoom.s"
  cnop 0,4
 state: dcb.l 27,0
 query: dcb.b 64,0
@@ -1373,5 +1406,5 @@ page_path: dc.b 'RAM:AVSSearch/',0
 empty_slot: dc.b 'QAVS:',9,10,0
 output_path: dc.b 'RAM:AVSSearch/.dir',0
  cnop 0,4
- dc.b 'AVSSRC16'
+ dc.b 'AVSSRC20'
  dc.l PATCH_BASE

@@ -1,4 +1,4 @@
-Global title search (AVSSRC16)
+Global title search (AVSSRC20)
 =============================
 / opens live search. Backspace edits; Escape returns Home. Return is never
 required to search. Three characters start matching at the next input check, with no artificial
@@ -69,11 +69,11 @@ The reload guard recovers saved RAM:AVSSearch positions from older binaries
 to Home, avoiding inactive placeholder lists after returning from a game.
 
 Applied to all four menu variants. Patch removal restores original hooks and
-relocation records, including revisions 1 through 15. No config setting or
+relocation records, including revisions 1 through 19. No config setting or
 helper change is required. Initial search opening still loads the compact
 index and initializes the fixed native list synchronously.
 
-Validation: 28 native search tests, 2 index-builder tests, 18 viewport tests
+Validation: 29 native search tests, 2 index-builder tests, 18 viewport tests
 and 25 music tests pass. Tests cover the real normalization helper, actual
 load entry points, one-row publication, input preemption, no per-query I/O or
 allocation, cursor text, preview clearing, aliases and patch round trips.
@@ -87,3 +87,9 @@ spacer owned string, display length and mask row; its type stays 4.
 When focusing search, only the thumbnail is cleared with reserved black.
 The metadata rectangle uses the existing clear_text method, which restores
 the hi-res skin artwork instead of painting an opaque black rectangle.
+
+The outer action/load/cleanup hooks also host qr_zoom.s; see QR-ZOOM-NOTES.txt.
+
+The spacer is also erased with each query-header repaint. Native text
+wrappers suppress its string unconditionally during viewport reconstruction,
+so a stale previous game label cannot appear as a nonmatching result there.

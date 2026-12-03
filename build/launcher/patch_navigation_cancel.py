@@ -34,6 +34,9 @@ HOOKS = {
 
 
 def remove_patch(data, kind):
+    if kind == 'helper':
+        from patch_qr_busy import remove_patch as remove_busy
+        data = remove_busy(data)
     from patch_slideshow_wrap import remove_patch as remove_wrap
     if kind == 'helper':
         data = remove_wrap(data)

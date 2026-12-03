@@ -19,6 +19,8 @@ HOOKS = ((0x3870, bytes.fromhex('206d0008')),
 
 
 def remove_patch(data):
+    from patch_qr_busy import remove_patch as remove_busy
+    data = remove_busy(data)
     from patch_slideshow_wrap import remove_patch as remove_wrap
     data = remove_wrap(data)
     size = struct.unpack_from('>I', data, 28)[0] * 4

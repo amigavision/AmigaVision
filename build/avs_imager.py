@@ -46,6 +46,7 @@
 # lemon_id: Lemon Amiga ID
 
 import argparse
+from avs_runtime_assets import is_runtime_binary, menu_input_inventory, sync_launcher_binaries
 from av_base_tree import directory_fingerprint, stage_directory, remove_host_files
 from avs_migration import migrate_staged_base
 from avs_image_update import prepare_plan, PLAN_NAME, format_duration
@@ -374,6 +375,7 @@ ARCHIVE_TREE_BEHAVIOR_FINGERPRINT = hash_payload([
 ])
 
 PFS_PARTITION_BEHAVIOR_FINGERPRINT = hash_payload([
+    fingerprint_file("build/avs_runtime_assets.py"),
     fingerprint_file("build/avs_search.py"),
     "launcher-on-DH1-hires-default-v2",
     fingerprint_python_defs("build/avs_fs.py", ["get_pfs_free_mb", "calculate_pfs_partitions", "build_pfs"]),
@@ -392,7 +394,7 @@ def get_avs_tree_cache_state(menu, db_path: str, base_avs: str, runscript_templa
     return {
         "menu": hash_payload(menu),
         "db": hash_payload(fingerprint_file(db_path)),
-        "base_avs": hash_payload(fingerprint_tree(base_avs)),
+        "base_avs": hash_payload(menu_input_inventory(fingerprint_tree(base_avs))),
         "runscript_template": hash_payload(fingerprint_file(runscript_template_path)),
         "args": hash_payload({
             "all_games": bool(args.all_games),
@@ -416,6 +418,8 @@ def append_input_state(db, cache_state, source_trees=None):
                 rows.append({"path": path, "is_dir": stat_module.S_ISDIR(st.st_mode),
                              "size": st.st_size, "mtime_ns": st.st_mtime_ns})
             for name, st, _ in files:
+                if root == "data/avs-highres" and is_runtime_binary(os.path.join(relative, name)):
+                    continue
                 assets[os.path.join(root, relative, name)] = [st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns]
         if source_trees is not None and root != "data/img":
             source_trees[root] = rows
@@ -779,7 +783,7 @@ def get_menu_subtree_cache_state(item, index: int, db_path: str, base_avs: str, 
         "index": index,
         "item": hash_payload(item),
         "db": hash_payload(fingerprint_file(db_path)),
-        "base_avs": hash_payload(fingerprint_tree(base_avs)),
+        "base_avs": hash_payload(menu_input_inventory(fingerprint_tree(base_avs))),
         "runscript_template": hash_payload(fingerprint_file(runscript_template_path)),
         "args": hash_payload({
             "all_games": bool(args.all_games),
@@ -975,6 +979,7 @@ def get_pfs_partition_cache_state(
     archive_tree_cache_key: str,
     layer_sources: list[tuple[str, str]],
     add_dirs: list[str] | None,
+    base_avs: str = "data/avs",
 ) -> dict:
     layers = []
     for src_dir, dst in layer_sources:
@@ -997,6 +1002,11 @@ def get_pfs_partition_cache_state(
         "autoentries_cache_key": autoentries_cache_key or "",
         "archive_tree_cache_key": archive_tree_cache_key,
         "layers": layers,
+        "launcher_binaries": hash_payload([
+            fingerprint_file(str(Path(root)/name))
+            for root in dict.fromkeys((base_avs, "data/avs-highres", "data/avs-ecs", "data/avs-ecs-medres"))
+            for name in ("AVSMenu", "AVSHelper") if (Path(root)/name).is_file()
+        ]),
         "hires_assets": hash_payload([fingerprint_tree("data/avs-highres"), fingerprint_tree("data/img_highres")]),
         "hires_behavior": fingerprint_python_defs("build/avs_make.py", ["make_hires_tree", "make_hires_artwork"]),
         "hires_encoder": [fingerprint_file("build/repair_hires_palettes.py"), fingerprint_file("build/iff_ilbm.py")],
@@ -1712,6 +1722,11 @@ def main():
                 used_avs_cache = True
                 print(" > Using cached AVS tree")
 
+        # A cache hit restores generated menus, never the authority for runtime code.
+        refreshed_binaries = sync_launcher_binaries(base_avs, amiga_avs_path)
+        if refreshed_binaries:
+            print(f" > Refreshed {refreshed_binaries} launcher runtime binaries")
+
         if util.is_dir(amiga_avs_path) and collection.by_id:
             save_workspace_avs_collection_snapshot(clone_path, collection)
 
@@ -1985,6 +2000,7 @@ def main():
                         archive_tree_cache_key,
                         layer_sources,
                         args.add_dirs,
+                        base_avs=base_avs,
                     )
                     pfs_cache_state["image_size_bytes"] = args.image_size_bytes
                     pfs_cache_state["boot_extra_bytes"] = args.boot_extra_bytes

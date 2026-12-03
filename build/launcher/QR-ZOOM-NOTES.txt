@@ -1,0 +1,49 @@
+Large QR toggle
+===============
+The menu action wrapper recognizes raw $0c (main =/+, shifted or unshifted)
+and $5e (numeric keypad +). Held keys latch until release. Current file
+entries with a valid <source>-QR.iff toggle a large QR view; directories,
+blank rows and missing/invalid QR files do nothing.
+
+Hi-res scales QR pixels exactly 8x in both axes, centered inside the thumbnail
+frame. Med-res uses the largest fitting integer factor, capped at eight.
+Geometry uses the configured screenshot coordinates, the 640-wide frame,
+and the existing 280/128-pixel thumbnail heights. Oversized hi-res QR files
+are rejected rather than cropped or fractionally scaled.
+
+The shared slideshow delay is saved and temporarily set to zero. Existing
+CANCEL stops in-flight hi-res publication; the menu queries the worker's
+actual busy flag through helper command 8 before drawing. The master object
+is a different, smaller object and must not be read at the worker's offsets. This also lets legacy med-res
+loads finish before the large view replaces them. Screenshot/text entry
+points are suppressed while zoom is active. Clearing the entire thumbnail
+removes the previous screenshot, small QR and its label in one operation.
+The metadata for the selected entry remains unchanged.
+
+Second toggle restores the original delay, forces the next image to redraw
+even when its filename matches the cached thumbnail, and requests it once
+through the existing loader method. The native delayed thumbnail/text timer
+is advanced past its trigger, preventing a second load and metadata flicker. Navigation restores the delay before
+passing through normal navigation/cancellation. Launcher cleanup restores
+settings too. No new configuration or generated artwork is needed. Menus and helpers
+must both be updated: QRBUSY02 adds busy query 8 and next-redraw invalidation command 9 to all
+helpers. Command 9 only publishes a flag in the interrupt; the worker
+invalidates its own previous-filename cache at its loop checkpoint. Main and helper continue drawing on their existing tasks; the zoom
+raster is drawn only after the helper is idle.
+
+qr_zoom.s is included in global_search.s to share the existing outer key,
+action, load and cleanup hooks. It decodes bounded single-plane ILBM QR
+assets, either uncompressed or ByteRun1, with maximum dimensions 64x64 and
+maximum file size 8192 bytes. All chunk, compressed-source and destination
+bounds are checked. File/plane/path scratch storage is static; no allocations.
+Foreground uses locked native QR pens, with ECS cyan at slot 13. Source bits
+are expanded into solid integer-sized rectangles, without interpolation.
+
+Validation: 11 QR-specific 68000 tests cover real/generated IFFs, raw and RLE,
+8x geometry and pixel-square bounds, med-res fitting, key-repeat, keypad
+support, helper busy waiting, toggle/navigation cleanup, native reload,
+malformed RLE bounds, load suppression, no-QR timer/display preservation,
+and querying the worker without reading beyond the master. A helper-native
+68000 test verifies command 8 and preservation of command 7 on all variants. Existing 28 search, 18 viewport
+and 25 music tests pass. Interactive emulator and phone scanning are left to
+the user's build test.
