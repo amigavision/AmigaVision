@@ -3,8 +3,8 @@
 from pathlib import Path
 import struct,subprocess,tempfile
 from patch_parent_label import relocations,relocation_tail
-TAG=b'AVSSRC22'
-TAGS=(b'AVSSRCH1',b'AVSSRCH2',b'AVSSRCH3',b'AVSSRCH4',b'AVSSRCH5',b'AVSSRCH6',b'AVSSRCH7',b'AVSSRCH8',b'AVSSRCH9',b'AVSSRC10',b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',TAG)
+TAG=b'AVSSRC23'
+TAGS=(b'AVSSRCH1',b'AVSSRCH2',b'AVSSRCH3',b'AVSSRCH4',b'AVSSRCH5',b'AVSSRCH6',b'AVSSRCH7',b'AVSSRCH8',b'AVSSRCH9',b'AVSSRC10',b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',b'AVSSRC22',TAG)
 RAW_TABLE_PREFIX=bytes.fromhex('00313233343536373839300000000000')
 META_SIZE=156
 
@@ -17,20 +17,20 @@ def records(meta,tag):
     result=[(struct.unpack_from('>I',meta,0)[0],meta[4:8]),
             (struct.unpack_from('>I',meta,8)[0],meta[12:20]),
             (struct.unpack_from('>I',meta,20)[0],meta[24:32])]
-    if tag in (b'AVSSRCH3',b'AVSSRCH4',b'AVSSRCH5',b'AVSSRCH6',b'AVSSRCH7',b'AVSSRCH8',b'AVSSRCH9',b'AVSSRC10',b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',TAG):
+    if tag in (b'AVSSRCH3',b'AVSSRCH4',b'AVSSRCH5',b'AVSSRCH6',b'AVSSRCH7',b'AVSSRCH8',b'AVSSRCH9',b'AVSSRC10',b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',b'AVSSRC22',TAG):
         result += [(struct.unpack_from('>I',meta,32)[0],meta[36:42]),
                    (struct.unpack_from('>I',meta,42)[0],meta[46:54]),
                    (struct.unpack_from('>I',meta,54)[0],meta[58:62])]
-    if tag in (b'AVSSRCH4',b'AVSSRCH5',b'AVSSRCH6',b'AVSSRCH7',b'AVSSRCH8',b'AVSSRCH9',b'AVSSRC10',b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',TAG):
+    if tag in (b'AVSSRCH4',b'AVSSRCH5',b'AVSSRCH6',b'AVSSRCH7',b'AVSSRCH8',b'AVSSRCH9',b'AVSSRC10',b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',b'AVSSRC22',TAG):
         result += [(struct.unpack_from('>I',meta,64)[0],meta[68:74]),
                    (struct.unpack_from('>I',meta,74)[0],meta[78:84])]
         address=struct.unpack_from('>I',meta,84)[0]
         if address: result.append((address,meta[88:92]))
-    if tag in (b'AVSSRCH8',b'AVSSRCH9',b'AVSSRC10',b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',TAG):
+    if tag in (b'AVSSRCH8',b'AVSSRCH9',b'AVSSRC10',b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',b'AVSSRC22',TAG):
         result += [(struct.unpack_from('>I',meta,96)[0],meta[100:106]),
                    (struct.unpack_from('>I',meta,106)[0],meta[110:118]),
                    (struct.unpack_from('>I',meta,118)[0],meta[122:130])]
-    if tag in (b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',TAG):
+    if tag in (b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',b'AVSSRC22',TAG):
         result += [(struct.unpack_from('>I',meta,132)[0],meta[136:142]),
                    (struct.unpack_from('>I',meta,142)[0],meta[146:154])]
     return result
@@ -46,7 +46,7 @@ def remove_patch(data):
     out=bytearray(data[:32+size]+relocation_tail(offsets))
     for address,original in hooks:out[32+address:32+address+len(original)]=original
     for off in (20,28):struct.pack_into('>I',out,off,size//4)
-    if tag in (b'AVSSRCH2',b'AVSSRCH3',b'AVSSRCH4',b'AVSSRCH5',b'AVSSRCH6',b'AVSSRCH7',b'AVSSRCH8',b'AVSSRCH9',b'AVSSRC10',b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',TAG):out[slash_offset(out,32+size)]=0
+    if tag in (b'AVSSRCH2',b'AVSSRCH3',b'AVSSRCH4',b'AVSSRCH5',b'AVSSRCH6',b'AVSSRCH7',b'AVSSRCH8',b'AVSSRCH9',b'AVSSRC10',b'AVSSRC11',b'AVSSRC12',b'AVSSRC13',b'AVSSRC14',b'AVSSRC15',b'AVSSRC16',b'AVSSRC17',b'AVSSRC18',b'AVSSRC19',b'AVSSRC20',b'AVSSRC21',b'AVSSRC22',TAG):out[slash_offset(out,32+size)]=0
     return bytes(out)
 
 def patch(data,assembler='/tmp/avs-search-vasm/vasmm68k_mot'):

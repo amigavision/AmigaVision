@@ -3,6 +3,16 @@
 zoom_actions:
  movem.l d1-d7/a0-a6,-(sp)
  lea zoom_state(pc),a3
+ move.l 64(a3),d0
+ btst #20,d0 ; JPB_BUTTON_GREEN, the unused fourth CD32 face button
+ beq zoom_green_released
+ tst.l 68(a3)
+ bne zoom_check_key
+ move.l #1,68(a3)
+ bra zoom_toggle
+zoom_green_released:
+ clr.l 68(a3)
+zoom_check_key:
  lea state(pc),a0
  move.l 8(a0),d0
  cmp.l #$0c,d0 ; main =/+ key (shift does not change its raw code)
@@ -45,6 +55,7 @@ zoom_key:
  bra zoom_consumed
 zoom_new_key:
  move.l #1,4(a3)
+zoom_toggle:
  tst.l (a3)
  beq zoom_enable
  bsr zoom_leave_view
@@ -430,7 +441,7 @@ zoom_next_col:
  jsr -228(a6)
  rts
  cnop 0,4
-zoom_state: dcb.l 16,0 ; mode,latch,menu,saved delay,width,height,compression,body,len,stride,geometry
+zoom_state: dcb.l 18,0 ; mode,latch,menu,saved delay,width,height,compression,body,len,stride,geometry
 zoom_suffix: dc.b '-QR.iff',0
  even
  dc.w 511,0

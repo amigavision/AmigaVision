@@ -214,6 +214,8 @@ keys:
  move.l d0,d1
  and.l #$ffff,d1
  move.l d1,8(a0)
+ lea zoom_state(pc),a0
+ move.l d5,64(a0) ; ReadJoyPort snapshot before native action dispatch
  move.l (sp)+,d1
  move.l (sp)+,a0
  bra.w OLD_KEYS
@@ -1406,5 +1408,5 @@ page_path: dc.b 'RAM:AVSSearch/',0
 empty_slot: dc.b 'QAVS:',9,10,0
 output_path: dc.b 'RAM:AVSSearch/.dir',0
  cnop 0,4
- dc.b 'AVSSRC22'
+ dc.b 'AVSSRC23'
  dc.l PATCH_BASE
