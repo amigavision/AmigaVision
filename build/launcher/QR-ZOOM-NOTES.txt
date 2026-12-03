@@ -20,6 +20,8 @@ points are suppressed while zoom is active. Clearing the entire thumbnail
 removes the previous screenshot, small QR and its label in one operation.
 The metadata for the selected entry remains unchanged.
 
+Leaving a drawn zoom clears the entire thumbnail frame, including padding,
+before the normal image is loaded. Metadata is untouched.
 Second toggle restores the original delay, forces the next image to redraw
 even when its filename matches the cached thumbnail, and requests it once
 through the existing loader method. The native delayed thumbnail/text timer
@@ -36,7 +38,9 @@ action, load and cleanup hooks. It decodes bounded single-plane ILBM QR
 assets, either uncompressed or ByteRun1, with maximum dimensions 64x64 and
 maximum file size 8192 bytes. All chunk, compressed-source and destination
 bounds are checked. File/plane/path scratch storage is static; no allocations.
-Foreground uses locked native QR pens, with ECS cyan at slot 13. Source bits
+Foreground uses fixed skin cyan: slot 244 for AGA hi-res, 246 for AGA
+med-res, and 13 for ECS. Med-res native QR pen 240 is black in the skin
+palette until the helper temporarily recolors it; zoom must not use it. Source bits
 are expanded into solid integer-sized rectangles, without interpolation.
 
 Validation: 11 QR-specific 68000 tests cover real/generated IFFs, raw and RLE,
@@ -47,3 +51,7 @@ and querying the worker without reading beyond the master. A helper-native
 68000 test verifies command 8 and preservation of command 7 on all variants. Existing 28 search, 18 viewport
 and 25 music tests pass. Interactive emulator and phone scanning are left to
 the user's build test.
+
+Palette regression tests execute actual hi-res, med-res and ECS med-res menu
+binaries and inspect the shipped skin CMAPs. They verify that the selected
+QR foreground is visible while zoom is active, not only during dismissal.

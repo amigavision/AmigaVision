@@ -1,4 +1,4 @@
-Global title search (AVSSRC20)
+Global title search (AVSSRC22)
 =============================
 / opens live search. Backspace edits; Escape returns Home. Return is never
 required to search. Three characters start matching at the next input check, with no artificial
@@ -69,7 +69,7 @@ The reload guard recovers saved RAM:AVSSearch positions from older binaries
 to Home, avoiding inactive placeholder lists after returning from a game.
 
 Applied to all four menu variants. Patch removal restores original hooks and
-relocation records, including revisions 1 through 19. No config setting or
+relocation records, including revisions 1 through 21. No config setting or
 helper change is required. Initial search opening still loads the compact
 index and initializes the fixed native list synchronously.
 

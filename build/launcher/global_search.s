@@ -1406,5 +1406,5 @@ page_path: dc.b 'RAM:AVSSearch/',0
 empty_slot: dc.b 'QAVS:',9,10,0
 output_path: dc.b 'RAM:AVSSearch/.dir',0
  cnop 0,4
- dc.b 'AVSSRC20'
+ dc.b 'AVSSRC22'
  dc.l PATCH_BASE

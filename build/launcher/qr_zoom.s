@@ -16,7 +16,7 @@ zoom_actions:
  blo zoom_idle
  cmp.l #9,d6
  bhi zoom_idle
- bsr zoom_restore ; any entry navigation also restores slideshow settings
+ bsr zoom_leave_view ; clear the zoom before normal entry navigation
  bra zoom_pass
 zoom_idle:
  cmp.l #1,(a3)
@@ -47,7 +47,7 @@ zoom_new_key:
  move.l #1,4(a3)
  tst.l (a3)
  beq zoom_enable
- bsr zoom_restore
+ bsr zoom_leave_view
  lea zoom_state(pc),a3
  move.l 8(a3),a0
  move.l 12(a0),a0
@@ -112,6 +112,11 @@ zoom_ignored:
  moveq #2,d0 ; preserve the main thumbnail timer when no QR exists
  rts
 
+zoom_leave_view:
+ lea zoom_state(pc),a3
+ cmp.l #2,(a3)
+ bne zoom_restore
+ bsr zoom_clear_frame
 zoom_restore:
  lea zoom_state(pc),a0
  tst.l (a0)
@@ -344,7 +349,7 @@ zoom_hires_fit:
  move.l d1,60(a3)
  bra zoom_valid
 
-zoom_draw:
+zoom_clear_frame:
  lea zoom_state(pc),a3
  move.l 8(a3),a2
  move.l 16(a2),a1
@@ -366,6 +371,10 @@ zoom_draw:
  subq.l #1,d3
  move.l 16(a2),a1
  jsr -306(a6) ; clears thumbnail, original QR and its caption together
+ jsr -228(a6)
+ rts
+zoom_draw:
+ bsr zoom_clear_frame
  move.l 16(a2),a1
  move.l 4(a1),a0
  cmp.b #4,5(a0)
@@ -374,7 +383,7 @@ zoom_draw:
  move.l 20(a2),a0
  cmp.w #10,20(a0)
  bhs zoom_set_pen
- move.l #240,d0
+ move.l #246,d0 ; fixed med-res skin cyan; pen 240 is normally black
  bra zoom_set_pen
 zoom_ecs_pen:
  moveq #13,d0
