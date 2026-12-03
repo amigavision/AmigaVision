@@ -18,6 +18,8 @@ def relocation_tail(offsets):
     return struct.pack('>'+str(len(offsets)+5)+'I',1004,len(offsets),0,*offsets,0,1010)
 
 def remove_patch(data):
+    from patch_global_search import remove_patch as remove_search
+    data=remove_search(data)
     end=32+struct.unpack_from('>I',data,28)[0]*4
     if data[end-12:end-4] not in TAGS:return data
     size=struct.unpack_from('>I',data,end-4)[0]

@@ -374,6 +374,7 @@ ARCHIVE_TREE_BEHAVIOR_FINGERPRINT = hash_payload([
 ])
 
 PFS_PARTITION_BEHAVIOR_FINGERPRINT = hash_payload([
+    fingerprint_file("build/avs_search.py"),
     "launcher-on-DH1-hires-default-v2",
     fingerprint_python_defs("build/avs_fs.py", ["get_pfs_free_mb", "calculate_pfs_partitions", "build_pfs"]),
     fingerprint_python_defs("build/avs_util.py", ["get_dir_size"]),
@@ -1925,6 +1926,9 @@ def main():
             for removed in removed_categories:
                 print(f" > ECS category {removed['reason']}: {removed['category']}")
         make_nsfw_option(db, amiga_avs_path, collection)
+
+        from avs_search import build_search_index
+        build_search_index(amiga_avs_path, collection)
 
         # create directory caches
         with timed_step(timings, "build dir caches"):

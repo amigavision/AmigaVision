@@ -1,0 +1,85 @@
+Global title search (AVSSRC15)
+=============================
+/ opens live search. Backspace edits; Escape returns Home. Return is never
+required to search. Three characters start matching at the next input check, with no artificial
+debounce delay. New keys still take priority over scan and rendering work.
+Matching yields after at most 32 records and polls GetKey before each record.
+Each edit immediately cancels the previous scan or partial publication.
+Queries that drop below three characters immediately invalidate every
+result slot and erase the result mask with one blit and partial redraw.
+There is no deferred clearing job that another Backspace could interrupt.
+
+Search allocates a fixed 102-row native list and bitmap once on opening:
+one combined Search: input row, one spacer, and 100 result slots. Q slots reserve 511-byte owned E strings. The editable query gets its own
+64-character E string after initial loading; native cache labels can be
+allocated with capacity only equal to their original short prompt.
+After initialization, result publication performs NO file I/O, directory
+reload, or allocation. Visible result rows are copied into their existing slots, painted into
+the existing mask, and redrawn one per idle frame. Off-screen rows update
+in small batches, with input checked before every row. Publication stops
+after the larger of the old and new result counts, avoiding work on unused
+slots. Hi-res painting is bounded by the viewport bitmap height; scrolling
+uses the native window renderer for remaining rows. Med-res keeps its native
+full-list mask and paints off-screen rows there without on-screen redraws. GetKey is checked
+before each row; keyboard actions take priority over the next row job.
+This is cooperative bounded rendering, not concurrent graphics calls from
+another task. An individual graphics call still runs synchronously.
+
+Typing touches only the query row. The query row is type 4 (no reverse
+highlight); the native normalization helper explicitly permits it as a focus
+target. Up from the first completed result returns to editing. Navigation and
+launching wait until a complete result list is ready. Old/partial results
+cannot launch. Unchanged completed-result fingerprints skip publication.
+
+The cursor is drawn as a rectangle by recognizing the query string pointer.
+The one-line header reads Search: followed by the cursor and query. Its
+(ESC to Exit) hint is drawn separately, aligned to the right text edge when
+the query is empty, and cleared by the first edit. Deleting back to empty
+restores the hint. The prompt plus the last 22 query characters fit 30 cells.
+Focus changes repaint the cached query row, removing the cursor in the
+results list and restoring it when Up returns to editing.
+There is NO control-byte cursor marker in cached or displayed text. This
+avoids font fallback glyphs such as @ in alternate text-rendering paths.
+
+Entering search or returning to editing cancels artwork and clears the
+preview and metadata regions directly, using the reserved black pen
+(254 for 8-bit AGA; 14 for 4-bit ECS) rather than dynamic image palette zero. It does not ask native empty-item
+loading to clear them: that path is also used for the Favorites fallback.
+Guards at load_screenshot and load_text prevent entry loading while editing,
+matching or publishing. Entry loading resumes only on explicit navigation
+into completed results. Query edits in an already focused field do not send
+redundant image cancellation commands.
+
+The index matches short title, full title, Developer, and Publisher. Results
+show only short titles (full title fallback), with at most 100 matches.
+Hidden matching metadata is stripped before publishing native item aliases.
+Native launch, metadata, screenshot and Favorites paths resolve to the
+original entry. Assets are not duplicated. Space edits the query; existing
+music function keys retain their behavior.
+
+build/avs_search.py builds AVS:.search/index after ECS pruning, excluding
+unavailable/nonlaunchable entries and collapsing repeated classifications.
+The private directory has no .avs suffix and no root menu entry. The build
+cache fingerprint includes this builder. Rebuild to regenerate the expanded
+metadata index; copying only a binary cannot add missing metadata.
+
+Search launches serialize Home (depth/offset/position zero) rather than the
+temporary RAM search directory. Normal launches preserve normal navigation.
+The reload guard recovers saved RAM:AVSSearch positions from older binaries
+to Home, avoiding inactive placeholder lists after returning from a game.
+
+Applied to all four menu variants. Patch removal restores original hooks and
+relocation records, including revisions 1 through 14. No config setting or
+helper change is required. Initial search opening still loads the compact
+index and initializes the fixed native list synchronously.
+
+Validation: 28 native search tests, 2 index-builder tests, 18 viewport tests
+and 25 music tests pass. Tests cover the real normalization helper, actual
+load entry points, one-row publication, input preemption, no per-query I/O or
+allocation, cursor text, preview clearing, aliases and patch round trips.
+The unrelated diagnostic input-trace test requires absent typing_trace.s.
+No interactive emulator was started; practical responsiveness needs testing.
+
+The spacer cache label contains one space, avoiding native zero-length copy
+reuse of the preceding Search label. Initialization explicitly clears the
+spacer owned string, display length and mask row; its type stays 4.
