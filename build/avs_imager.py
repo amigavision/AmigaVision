@@ -26,7 +26,7 @@
 #   PAL-6X:  -11 ... 95
 # hshift: Viewport horizontal shift (super hires pixels, higher value -> screen is shifted left)
 # killaga: Use killaga hack when invoking whdload (1=true)
-# gamepad: Title supports more than one button (1=true)
+# gamepad: Controller support (0=default, 1=gamepad, 2=dual-stick)
 # lightgun: Title supports light gun (1=true)
 # note: Extra prose displayed in the centered info box (without a label)
 # issues: Known problems, displayed alongside notes and hack information

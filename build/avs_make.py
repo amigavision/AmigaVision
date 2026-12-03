@@ -692,7 +692,10 @@ def metadata_system(entry):
 
     if util.parse_int(entry.get("lightgun") or 0):
         system += "·Light Gun"
-    if util.parse_int(entry.get("gamepad") or 0):
+    gamepad = util.parse_int(entry.get("gamepad") or 0)
+    if gamepad == 2:
+        system += "·Dual-Stick"
+    elif gamepad:
         system += "·Game Pad"
     if aspect_ratio:
         system += " ({})".format(aspect_ratio)
