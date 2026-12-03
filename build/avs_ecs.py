@@ -176,6 +176,13 @@ def prepare_menu(avs_path, collection=None):
     import shutil
     root = Path(avs_path)
     removed = []
+    for name in ('Background-15kHz.iff', 'Background-31kHz.iff'):
+        (root/name).unlink(missing_ok=True)
+    # Refresh switching is AGA-only, including names inherited from old caches.
+    for option in (root/'Options.avs').glob('Launcher *kHz.*'):
+        if option.is_file() and re.fullmatch(
+                r'Launcher(?:\s+| Refresh(?: Rate)? )(?:15|31)kHz\..+', option.name):
+            option.unlink()
     for directory, _, _ in os.walk(root, topdown=False):
         folder = Path(directory)
         if folder.suffix != '.avs':
@@ -199,6 +206,28 @@ def prepare_menu(avs_path, collection=None):
                                     if not path.startswith(prefixes)}
     return removed
 
+
+
+def prepare_display_profile(boot_path):
+    """Disable AGA double-scan setup in the staged ECS system image."""
+    root = Path(boot_path)
+    for driver in ('DblNTSC', 'DblPAL'):
+        for path in (root/'Devs/Monitors').glob(driver+'*'):
+            if path.is_file() and path.name.lower() in {
+                    driver.lower(), driver.lower()+'.info', driver.lower()+'.uaem',
+                    driver.lower()+'.info.uaem'}:
+                path.unlink()
+    scripts = root/'S'
+    scripts.mkdir(parents=True, exist_ok=True)
+    # Other callers (such as the high-resolution option) must also be harmless.
+    for name in ('avs-launcher-monitors', 'avs-launcher-frequency'):
+        (scripts/name).write_text('; AGA double-scan display modes are disabled in ECS builds.\n')
+    startup = scripts/'startup-sequence'
+    if startup.is_file():
+        startup.write_text(''.join(line for line in startup.read_text().splitlines(keepends=True)
+                                  if line.strip().lower() not in {
+                                      'execute s:avs-launcher-monitors',
+                                      'execute s:avs-launcher-frequency'}))
 
 def install_launcher(avs_path, collection, image_root='data/img_ecs', launcher_root='data/avs-ecs'):
     """Replace generated menu images with pre-rendered hi-res ECS artwork."""
@@ -273,8 +302,7 @@ def install_launcher(avs_path, collection, image_root='data/img_ecs', launcher_r
                     break
         if not found:
             missing.append(entry_id)
-    for name in ['AmigaVisionBG.iff','AmigaVisionEmpty.iff',
-                 'Background-15kHz.iff','Background-31kHz.iff']:
+    for name in ['AmigaVisionBG.iff','AmigaVisionEmpty.iff']:
         copy(Path(name), root/name, launcher=True)
     # About QR is optional; archived About-QR2.iff must not reactivate it.
     if (Path(launcher_root)/'About-qr.iff').is_file():

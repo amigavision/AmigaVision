@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from avs_ecs import prepare_menu
+from avs_ecs import prepare_menu, prepare_display_profile
 
 class PruningTests(unittest.TestCase):
     def test_notes_art_and_labels_do_not_keep_empty_categories(self):
@@ -41,5 +41,35 @@ class PruningTests(unittest.TestCase):
             root=Path(tmp);folder=root/'Special.avs';folder.mkdir()
             (folder/'Favorites.menuitem').write_text('V')
             self.assertEqual(prepare_menu(root),[])
+
+    def test_refresh_options_and_cached_backgrounds_are_removed(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);options=root/'Options.avs';options.mkdir()
+            for label in ('Launcher         31kHz', 'Launcher Refresh Rate 15kHz',
+                          'Launcher Refresh 31kHz', 'Launcher Refresh 15kHz'):
+                for suffix in ('.run','.txt','.iff'):
+                    (options/(label+suffix)).touch()
+            (options/'Launcher Res     High.run').touch()
+            for name in ('Background-15kHz.iff','Background-31kHz.iff'):
+                (root/name).touch()
+            prepare_menu(root)
+            self.assertEqual([p.name for p in options.iterdir()],['Launcher Res     High.run'])
+            self.assertFalse(list(root.glob('Background-*kHz.iff')))
+
+    def test_double_scan_drivers_are_never_enabled_in_staged_ecs(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);monitors=root/'Devs/Monitors';monitors.mkdir(parents=True)
+            scripts=root/'S';scripts.mkdir()
+            for name in ('DblNTSC','DblPAL','PAL'):
+                for suffix in ('','.info','.uaem','.info.uaem'):
+                    (monitors/(name+suffix)).touch()
+            (scripts/'startup-sequence').write_text(
+                'execute S:avs-launcher-monitors\nexecute S:avs-launcher-frequency\nAVS:AVS\n')
+            prepare_display_profile(root);prepare_display_profile(root)
+            self.assertEqual(sorted(p.name for p in monitors.iterdir()),
+                             ['PAL','PAL.info','PAL.info.uaem','PAL.uaem'])
+            self.assertEqual((scripts/'startup-sequence').read_text(),'AVS:AVS\n')
+            for name in ('avs-launcher-monitors','avs-launcher-frequency'):
+                self.assertTrue(all(line.startswith(';') for line in (scripts/name).read_text().splitlines()))
 
 if __name__=='__main__':unittest.main()

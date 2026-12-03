@@ -1939,7 +1939,8 @@ def main():
 
         # Generate after layers so the option covers the final menu filenames.
         if args.chipset_profile == 'ecs':
-            from avs_ecs import prepare_menu
+            from avs_ecs import prepare_menu, prepare_display_profile
+            prepare_display_profile(amiga_boot_path)
             removed_categories = prepare_menu(amiga_avs_path, collection)
             for removed in removed_categories:
                 print(f" > ECS category {removed['reason']}: {removed['category']}")
