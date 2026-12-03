@@ -117,6 +117,8 @@ if not warn
     if exists Data:WHD
       assign AVS: Data:AVS
       assign AGS: Data:AVS
+      execute S:avs-launcher-monitors
+      execute S:avs-launcher-display-setup
       ; Prefer the saves-volume setting so it survives system-image upgrades.
       assign >NIL: exists Saves:
       if not warn
@@ -132,13 +134,6 @@ if not warn
           endif
         endif
       endif
-      assign >NIL: exists Saves:
-      if not warn
-        if exists Saves:AVSLauncherFrequency
-          copy >NIL: Saves:AVSLauncherFrequency ENV:AVSLauncherFrequency
-        endif
-      endif
-      execute S:avs-launcher-monitors
       execute S:avs-launcher-frequency
       assign WHD0: Data:WHD
       assign >NIL: exists WHDSaves:

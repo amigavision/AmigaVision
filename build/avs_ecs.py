@@ -220,14 +220,15 @@ def prepare_display_profile(boot_path):
     scripts = root/'S'
     scripts.mkdir(parents=True, exist_ok=True)
     # Other callers (such as the high-resolution option) must also be harmless.
-    for name in ('avs-launcher-monitors', 'avs-launcher-frequency'):
+    for name in ('avs-launcher-monitors', 'avs-launcher-frequency', 'avs-launcher-display-setup'):
         (scripts/name).write_text('; AGA double-scan display modes are disabled in ECS builds.\n')
     startup = scripts/'startup-sequence'
     if startup.is_file():
         startup.write_text(''.join(line for line in startup.read_text().splitlines(keepends=True)
                                   if line.strip().lower() not in {
                                       'execute s:avs-launcher-monitors',
-                                      'execute s:avs-launcher-frequency'}))
+                                      'execute s:avs-launcher-frequency',
+                                      'execute s:avs-launcher-display-setup'}))
 
 def install_launcher(avs_path, collection, image_root='data/img_ecs', launcher_root='data/avs-ecs'):
     """Replace generated menu images with pre-rendered hi-res ECS artwork."""

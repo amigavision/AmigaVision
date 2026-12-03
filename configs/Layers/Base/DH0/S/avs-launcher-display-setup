@@ -1,0 +1,35 @@
+; The preference belongs to this system install, never to Saves:.
+; Medium-only and ECS builds do not offer the double-scan choice.
+if NOT exists Data:AVS/Background-31kHz.iff
+  skip DONE
+endif
+echo "15" >ENV:AVSLauncherFrequency
+if exists ENVARC:Prefs/AVSLauncherFrequency
+  set avsdisplay `type ENVARC:Prefs/AVSLauncherFrequency`
+  if "$avsdisplay" EQ "15"
+    skip RESTORE
+  endif
+  if "$avsdisplay" EQ "31"
+    skip RESTORE
+  endif
+endif
+set avsdisplay `C:avs-display-setup`
+if "$avsdisplay" EQ "15"
+  skip SELECTED
+endif
+if NOT "$avsdisplay" EQ "31"
+  skip DONE
+endif
+LAB SELECTED
+echo "$avsdisplay" >ENV:AVSLauncherFrequency
+execute S:avs-launcher-frequency
+if exists ENV:AVSLauncherFrequencyApplied
+  if NOT exists ENVARC:Prefs
+    makedir ENVARC:Prefs
+  endif
+  echo "$avsdisplay" >ENVARC:Prefs/AVSLauncherFrequency
+endif
+skip DONE
+LAB RESTORE
+echo "$avsdisplay" >ENV:AVSLauncherFrequency
+LAB DONE

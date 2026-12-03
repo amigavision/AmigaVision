@@ -1,0 +1,38 @@
+First-boot display selection (AGA hi-res builds)
+==============================================
+
+avs-display-setup is a small standalone 68000 executable, not a modified
+RequestChoice. It opens a standard EasyRequest using BuildEasyRequestArgs,
+processes it with nonblocking SysReqHandler calls, and polls lowlevel.library
+for controller or keyboard Left/Right. Mouse gadgets work normally too.
+API reference: https://d0.se/autodocs/intuition.library/SysReqHandler
+
+Left chooses HDMI / 31kHz VGA (outputs 31); Right chooses a traditional
+15kHz TV / Amiga monitor (outputs 15). Both controller ports are accepted;
+mouse coordinates are excluded. A neutral state is required first so a held
+boot-time direction does not choose accidentally. Opposing directions are
+ignored. The loop yields with Delay(2). Creation failure emits no choice;
+mouse gadgets remain available if lowlevel.library cannot be opened.
+
+Rebuild from the repository root:
+/tmp/avs-search-vasm/vasmm68k_mot -quiet -m68000 -Fhunkexe \
+  -o configs/Layers/Base/DH0/C/avs-display-setup build/launcher/display_setup.s
+
+Startup loads the monitors, then executes S:avs-launcher-display-setup before
+opening AVS. A valid ENVARC:Prefs/AVSLauncherFrequency skips the requester.
+Missing or invalid preferences prompt. A choice is saved only after its
+background was successfully applied. Failures leave the safe 15kHz default
+and no saved first-boot choice. Options uses the same system-disk preference.
+Nothing reads or writes Saves:AVSLauncherFrequency. ENVARC is normally
+SYS:Prefs/Env-Archive, on the Amiga system drive. Builds remove any inherited
+frequency preference so a newly installed system image always asks again.
+The persisted launcher resolution remains independent of this preference.
+
+ECS builds strip the startup calls and replace all three display setup scripts
+with no-ops. They retain no double-scan refresh options or backgrounds.
+Medium-only images have no 31kHz background, so the setup script skips them.
+
+Tests: test_display_setup_68k.py executes the shipped binary with modeled
+library calls for Left/Right, held-input release, conflicting directions,
+keyboard arrows, mouse gadgets, missing lowlevel and requester failure.
+Full image, emulator and real-controller validation remain to be done.

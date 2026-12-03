@@ -1645,6 +1645,8 @@ def main():
         # Old base images and workspaces may still contain system-disk launchers.
         # Rebuild them on DH1 instead of retaining a second, stale copy on DH0.
         migrate_staged_base(amiga_boot_path)
+        # A published system image must ask about its display on first boot.
+        Path(amiga_boot_path, 'Prefs/Env-Archive/Prefs/AVSLauncherFrequency').unlink(missing_ok=True)
         for launcher_name in ("AGS", "AGS2", "AGS-MedRes", "AGS-HiRes"):
             util.rm_path(util.path(amiga_boot_path, launcher_name))
             util.rm_path(util.path(amiga_data_path, launcher_name))

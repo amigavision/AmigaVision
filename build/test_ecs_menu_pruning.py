@@ -45,8 +45,7 @@ class PruningTests(unittest.TestCase):
     def test_refresh_options_and_cached_backgrounds_are_removed(self):
         with TemporaryDirectory() as tmp:
             root=Path(tmp);options=root/'Options.avs';options.mkdir()
-            for label in ('Launcher         31kHz', 'Launcher Refresh Rate 15kHz',
-                          'Launcher Refresh 31kHz', 'Launcher Refresh 15kHz'):
+            for label in ('Launcher Refresh 31kHz', 'Launcher Refresh 15kHz'):
                 for suffix in ('.run','.txt','.iff'):
                     (options/(label+suffix)).touch()
             (options/'Launcher Res     High.run').touch()
@@ -64,12 +63,12 @@ class PruningTests(unittest.TestCase):
                 for suffix in ('','.info','.uaem','.info.uaem'):
                     (monitors/(name+suffix)).touch()
             (scripts/'startup-sequence').write_text(
-                'execute S:avs-launcher-monitors\nexecute S:avs-launcher-frequency\nAVS:AVS\n')
+                'execute S:avs-launcher-monitors\nexecute S:avs-launcher-display-setup\nexecute S:avs-launcher-frequency\nAVS:AVS\n')
             prepare_display_profile(root);prepare_display_profile(root)
             self.assertEqual(sorted(p.name for p in monitors.iterdir()),
                              ['PAL','PAL.info','PAL.info.uaem','PAL.uaem'])
             self.assertEqual((scripts/'startup-sequence').read_text(),'AVS:AVS\n')
-            for name in ('avs-launcher-monitors','avs-launcher-frequency'):
+            for name in ('avs-launcher-monitors','avs-launcher-frequency','avs-launcher-display-setup'):
                 self.assertTrue(all(line.startswith(';') for line in (scripts/name).read_text().splitlines()))
 
 if __name__=='__main__':unittest.main()

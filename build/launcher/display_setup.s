@@ -1,0 +1,160 @@
+; Controller-aware asynchronous EasyRequest. Outputs 31 or 15 to stdout.
+; Build: vasm -m68000 -Fhunkexe -o avs-display-setup display_setup.s
+start:
+ movem.l d2-d7/a2-a6,-(sp)
+ suba.l a4,a4
+ suba.l a5,a5
+ suba.l a2,a2
+ moveq #-1,d6
+ move.l 4.w,a6
+ lea dos_name(pc),a1
+ moveq #0,d0
+ jsr -552(a6)
+ move.l d0,a4
+ tst.l d0
+ beq finish
+ lea intuition_name(pc),a1
+ moveq #36,d0
+ jsr -552(a6)
+ move.l d0,a5
+ tst.l d0
+ beq finish
+ lea lowlevel_name(pc),a1
+ moveq #37,d0
+ jsr -552(a6)
+ move.l d0,a2 ; optional: mouse/standard requester keys remain usable
+ move.l a5,a6
+ suba.l a0,a0
+ lea easy(pc),a1
+ suba.l a3,a3
+ moveq #0,d0
+ jsr -594(a6)
+ move.l d0,d7
+ cmp.l #1,d0
+ bls finish ; failed creation: no choice is emitted or saved
+ moveq #0,d4 ; require neutral controls before accepting a direction
+poll:
+ move.l a5,a6
+ move.l d7,a0
+ suba.l a1,a1
+ moveq #0,d0
+ jsr -600(a6) ; SysReqHandler, nonblocking
+ tst.l d0
+ bpl mouse_choice
+ move.l a2,d0
+ beq pause
+ move.l a2,a6
+ moveq #1,d0
+ jsr -30(a6) ; ReadJoyPort(1)
+ bsr directions
+ move.l d0,d5
+ moveq #0,d0
+ jsr -30(a6) ; also accept a controller in port 0
+ bsr directions
+ or.l d0,d5
+ jsr -48(a6) ; GetKey; raw left/right, ignore qualifiers and key-up
+ and.l #$ffff,d0
+ cmp.l #$4f,d0
+ bne not_left
+ or.l #2,d5
+not_left:
+ cmp.l #$4e,d0
+ bne check_neutral
+ or.l #1,d5
+check_neutral:
+ tst.l d5
+ bne check_choice
+ moveq #1,d4
+ bra pause
+check_choice:
+ tst.l d4
+ beq pause
+ cmp.l #2,d5 ; simultaneous/opposing directions make no choice
+ beq choose_31
+ cmp.l #1,d5
+ beq choose_15
+pause:
+ move.l a4,a6
+ moveq #2,d1
+ jsr -198(a6) ; Delay, avoid spinning while the requester is open
+ bra poll
+mouse_choice:
+ cmp.l #1,d0 ; left gadget=1, right gadget=0
+ beq choose_31
+choose_15:
+ moveq #15,d6
+ bra close_request
+choose_31:
+ moveq #31,d6
+close_request:
+ move.l a5,a6
+ move.l d7,a0
+ jsr -372(a6)
+ cmp.l #31,d6
+ beq output_31
+ lea answer_15(pc),a0
+ bra write_answer
+output_31:
+ lea answer_31(pc),a0
+write_answer:
+ move.l a0,d2
+ move.l a4,a6
+ jsr -60(a6) ; Output, inherited stdout can be captured by Execute
+ move.l d0,d1
+ moveq #3,d3
+ jsr -48(a6) ; Write
+finish:
+ move.l 4.w,a6
+ move.l a2,d0
+ beq close_intuition
+ move.l a2,a1
+ jsr -414(a6)
+close_intuition:
+ move.l a5,d0
+ beq close_dos
+ move.l a5,a1
+ jsr -414(a6)
+close_dos:
+ move.l a4,d0
+ beq done
+ move.l a4,a1
+ jsr -414(a6)
+done:
+ movem.l (sp)+,d2-d7/a2-a6
+ moveq #0,d0
+ rts
+; ReadJoyPort can describe mouse coordinates in its low bits. Only joysticks
+; and game controllers have direction bits that are meaningful here.
+directions:
+ move.l d0,d1
+ and.l #$f0000000,d1
+ cmp.l #$10000000,d1
+ beq direction_bits
+ cmp.l #$30000000,d1
+ beq direction_bits
+ moveq #0,d0
+ rts
+direction_bits:
+ and.l #3,d0
+ rts
+
+easy:
+ dc.l 20,0,title,body,gadgets
+title: dc.b 'One-Time AmigaVision Display Setup',0
+body:
+ dc.b 'Are you using HDMI or a 31kHz VGA CRT,',10
+ dc.b 'or a traditional 15kHz TV or Amiga monitor?',10,10
+ dc.b 'Left: HDMI / 31kHz VGA',10
+ dc.b 'Right: 15kHz TV or Amiga monitor',10,10
+ dc.b 'HDMI or 31 kHz will reduce interlacing artifacts in the',10
+ dc.b 'launcher, it will not affect games or demos, so if you are',10
+ dc.b 'using a modern scaler or emulator/MiSTer FPGA, choose that',10
+ dc.b 'option.',10,10
+ dc.b 'Use your controller, keyboard arrows or mouse.',0
+gadgets: dc.b 'HDMI or VGA|15kHz TV or Amiga Monitor',0
+dos_name: dc.b 'dos.library',0
+intuition_name: dc.b 'intuition.library',0
+lowlevel_name: dc.b 'lowlevel.library',0
+answer_15: dc.b '15',10
+answer_31: dc.b '31',10
+ even

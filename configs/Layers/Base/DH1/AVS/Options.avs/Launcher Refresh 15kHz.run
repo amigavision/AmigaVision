@@ -4,10 +4,9 @@ endif
 echo "15" >ENV:AVSLauncherFrequency
 execute S:avs-launcher-frequency
 if exists ENV:AVSLauncherFrequencyApplied
-  echo "15" >ENVARC:AVSLauncherFrequency
-  assign >NIL: exists Saves:
-  if not warn
-    echo "15" >Saves:AVSLauncherFrequency
+  if NOT exists ENVARC:Prefs
+    makedir ENVARC:Prefs
   endif
+  echo "15" >ENVARC:Prefs/AVSLauncherFrequency
 endif
 LAB DONE
