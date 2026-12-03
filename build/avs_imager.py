@@ -15,7 +15,8 @@
 #   0 = PAL at 50Hz (16:15 PAR @ 4X, 1:1 PAR @ 5X)
 #   1 = NTSC at 60Hz (5:6 PAR @ 5X; NTSC crop correction)
 #   2 = PAL60 at 60Hz (16:15 PAR @ 4X, 1:1 PAR @ 5X)
-# scale: Viewport integer scale factor at 1080p (PAL: 4-6, NTSC: 5-6)
+#   3 = NTSC50 at 50Hz (5:6 PAR @ 5X; PAL timing, NTSC crop correction)
+# scale: Viewport integer scale factor at 1080p (PAL/PAL60: 4-6; NTSC/NTSC50: always 5)
 # vshift: Viewport vertical shift (higher value -> screen is shifted up)
 #   Expressible range (higher values allowed but have no effect):
 #   NTSC-5X: -16 ... 9

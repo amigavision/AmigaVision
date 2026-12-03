@@ -109,6 +109,8 @@ modes = [
  ]
 
 def make_vadjust(scale=0, v_shift=0, ntsc=False):
+    if ntsc:
+        scale = 5
     out = bytes()
 
     for mode in modes:

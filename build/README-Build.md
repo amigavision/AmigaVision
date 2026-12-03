@@ -131,10 +131,13 @@ The `ntsc` field in `data/db/titles.csv` controls the title's video mode and pix
 | `0` or blank | PAL, 50Hz | 16:15 at 4×; square pixels at 5× |
 | `1` | NTSC, 60Hz | 5:6 at 5×, using the `avs-vadjust` `NTSC` correction |
 | `2` | PAL60, 60Hz | Standard crop without `NTSC`; 16:15 at 4×, square pixels at 5× |
+| `3` | NTSC50, 50Hz | PAL timing with 5:6 at 5×, using the `avs-vadjust` `NTSC` correction |
 
-Both `1` and `2` select NTSC timing in generated launch scripts. The NTSC pixel-aspect correction applies at 5×; 6× retains the existing widescreen crop. The launcher metadata distinguishes NTSC from PAL60. The MiSTer Overscale toggle and Force PAL/NTSC options continue to override the generated crop or timing as before.
+Both `1` and `2` select NTSC timing in generated launch scripts. NTSC and NTSC50 always use 5× with the NTSC pixel-aspect correction, regardless of the `scale` field. The launcher metadata distinguishes NTSC from PAL60. The MiSTer Overscale toggle and Force PAL/NTSC options continue to override the generated crop or timing as before.
 
-The field was migrated from the previous numbering: old `4` becomes `1`, old PAL60 `1` becomes `2`, and old World/standard NTSC `2`/`3` are consolidated into NTSC `1`. Use only `0`, `1`, or `2` for new entries.
+For NTSC50, set the spreadsheet's `ntsc` field to `3`. This suits titles that need PAL speed with tall pixels, such as some Atari ST and DOS ports. The scale is fixed at 5×, including when the spreadsheet specifies `6`. Vertical shifting uses the PAL ranges (−11…59 at 5×). No new MiSTer timing or `avs-vadjust` binary is needed: the generated script combines PAL timing with `avs-vadjust s=5 NTSC`.
+
+The field was migrated from the previous numbering: old `4` becomes `1`, old PAL60 `1` becomes `2`, and old World/standard NTSC `2`/`3` are consolidated into NTSC `1`. The new `3` value means NTSC50 only in the current numbering. Use `0`, `1`, `2`, or `3` for new entries.
 
 ## Screenshot artwork
 

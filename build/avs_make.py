@@ -672,12 +672,9 @@ def metadata_system(entry):
     system = entry["hardware"].replace("/", "·")
     aspect_ratio = None
 
-    if util.parse_int(entry.get("ntsc", 0)) == 1:
-        if util.parse_int(entry.get("scale") or 0) == 6:
-            system += "·6×NTSC"
-            aspect_ratio = "16:9"
-        else:
-            system += "·5×NTSC"
+    if util.parse_int(entry.get("ntsc", 0)) in (1, 3):
+        mode = "NTSC50" if util.parse_int(entry.get("ntsc", 0)) == 3 else "NTSC"
+        system += "·5×" + mode
     elif util.parse_int(entry.get("ntsc", 0)) == 2:
         if util.parse_int(entry.get("scale") or 0) == 6:
             system += "·6×PAL60"
@@ -858,16 +855,20 @@ def make_runscript(entry, template, quiet: bool) -> str:
     script = None
     if query.get_amiga_whd_dir(entry) is not None or query.entry_is_notwhdl(entry):
         # videomode
-        whd_vmode = "NTSC" if util.parse_int(entry.get("ntsc", 0)) > 0 else "PAL"
+        video_profile = util.parse_int(entry.get("ntsc", 0))
+        whd_vmode = "NTSC" if video_profile in (1, 2) else "PAL"
         # scale
         vadjust_scale = util.parse_int(entry.get("scale", 0))
+        # Tall-pixel profiles always use 5x, regardless of the scale field.
+        if video_profile in (1, 3):
+            vadjust_scale = 5
         # vertical shift
         vadjust_vshift = util.parse_int(entry.get("vshift", 0))
         vadjust_vshift = min(max(vadjust_vshift, VSHIFT_MIN), VSHIFT_MAX)
         # horizontal shift
         vadjust_hshift = util.parse_int(entry.get("hshift", 0))
         # NTSC pixel proportions (NTSC is the avs-vadjust switch).
-        vadjust_ntsc = "NTSC" if util.parse_int(entry.get("ntsc", 0)) == 1 else ""
+        vadjust_ntsc = "NTSC" if video_profile in (1, 3) else ""
         if not vadjust_scale: vadjust_scale = 0
 
         if query.entry_is_notwhdl(entry):
