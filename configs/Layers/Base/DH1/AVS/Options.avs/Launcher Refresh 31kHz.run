@@ -1,7 +1,7 @@
 if NOT exists Data:AVS/Background-31kHz.iff
   skip DONE
 endif
-set avschoice `RequestChoice "Launcher Refresh: 31kHz" "Only for 31kHz CRTs or HDMI,*Ndo not use for a standard 15kHz CRT." "Use 31kHz|Cancel"`
+set avschoice `RequestChoice "Launcher Refresh: 31kHz" "Only for HDMI or 31kHz VGA CRTs*Ndo not use for a standard 15kHz CRT." "Use 31kHz|Cancel"`
 if NOT "$avschoice" EQ "1"
   skip DONE
 endif

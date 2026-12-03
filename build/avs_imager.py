@@ -1933,9 +1933,8 @@ def main():
                     workspace_state["add_dirs_destinations"] = add_dirs_destinations
 
         # Retire the pre-rename category inherited from older cached trees.
-        from avs_migration import migrate_language_category, remove_legacy_refresh_options
+        from avs_migration import migrate_language_category
         migrate_language_category(amiga_avs_path)
-        remove_legacy_refresh_options(amiga_avs_path)
 
         # Generate after layers so the option covers the final menu filenames.
         if args.chipset_profile == 'ecs':

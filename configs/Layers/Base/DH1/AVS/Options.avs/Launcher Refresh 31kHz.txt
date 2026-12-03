@@ -1,7 +1,7 @@
 
             Launcher Refresh: 31kHz
 
-          Only for 31kHz CRTs or HDMI,
+        Only for HDMI or 31kHz VGA CRTs
       Do not use for a standard 15kHz CRT
            Removes interlace flicker
 

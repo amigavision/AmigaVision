@@ -178,10 +178,10 @@ def prepare_menu(avs_path, collection=None):
     removed = []
     for name in ('Background-15kHz.iff', 'Background-31kHz.iff'):
         (root/name).unlink(missing_ok=True)
-    # Refresh switching is AGA-only, including names inherited from old caches.
-    for option in (root/'Options.avs').glob('Launcher *kHz.*'):
+    # Refresh switching is AGA-only.
+    for option in (root/'Options.avs').glob('Launcher Refresh *kHz.*'):
         if option.is_file() and re.fullmatch(
-                r'Launcher(?:\s+| Refresh(?: Rate)? )(?:15|31)kHz\..+', option.name):
+                r'Launcher Refresh (?:15|31)kHz\..+', option.name):
             option.unlink()
     for directory, _, _ in os.walk(root, topdown=False):
         folder = Path(directory)
