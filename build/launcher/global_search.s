@@ -8,6 +8,7 @@
  dc.l sync_cursor-PATCH_BASE,serialize_search-PATCH_BASE,reload_guard-PATCH_BASE
  dc.l zoom_actions-PATCH_BASE,zoom_read-PATCH_BASE,zoom_geometry-PATCH_BASE,zoom_draw-PATCH_BASE
  dc.l zoom_state-PATCH_BASE,zoom_plane-PATCH_BASE,zoom_file-PATCH_BASE,zoom_path-PATCH_BASE
+ dc.l clear_menu_mask-PATCH_BASE
 
 actions:
  movem.l d0-d7/a0-a6,-(sp)
@@ -1396,6 +1397,41 @@ clear_slot:
 cleared_results:
  lea state(pc),a3
  rts
+; AllocRaster returns uncleared Chip RAM. Text only paints its character cells,
+; so recycled QR/thumbnail pixels otherwise remain in unused menu-row areas.
+clear_menu_mask:
+ movem.l d0-d7/a0-a6,-(sp)
+ tst.l -16(a5) ; this native loop header is revisited for every text row
+ bne mask_cleared ; clear only before row zero, preserving earlier rows
+ move.l -12(a5),a0
+ move.l 28(a0),a0
+ moveq #0,d0
+ move.w (a0),d0
+ mulu.w 2(a0),d0
+ move.l 8(a0),a1
+ move.l a1,d1
+ beq mask_cleared
+ move.l d0,d1
+ lsr.l #2,d1
+ beq mask_tail
+ subq.l #1,d1
+mask_clear_longs:
+ clr.l (a1)+
+ subq.l #1,d1
+ bpl mask_clear_longs
+mask_tail:
+ and.l #3,d0
+ beq mask_cleared
+mask_clear_bytes:
+ clr.b (a1)+
+ subq.l #1,d0
+ bne mask_clear_bytes
+mask_cleared:
+ movem.l (sp)+,d0-d7/a0-a6
+ ifd NATIVE_MASK_READY
+ move.l 16(a0),d0
+ endif
+ bra.w OLD_MASK_READY
  include "qr_zoom.s"
  cnop 0,4
 state: dcb.l 27,0
@@ -1408,5 +1444,5 @@ page_path: dc.b 'RAM:AVSSearch/',0
 empty_slot: dc.b 'QAVS:',9,10,0
 output_path: dc.b 'RAM:AVSSearch/.dir',0
  cnop 0,4
- dc.b 'AVSSRC23'
+ dc.b 'AVSSRC24'
  dc.l PATCH_BASE

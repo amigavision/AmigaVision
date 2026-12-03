@@ -33,14 +33,19 @@ start:
  cmp.l #1,d0
  bls finish ; failed creation: no choice is emitted or saved
  moveq #0,d4 ; require neutral controls before accepting a direction
+ moveq #0,d2 ; last direction
+ moveq #0,d3 ; consecutive samples
+ moveq #0,d6 ; keyboard armed after observing arrows released
 poll:
  move.l a5,a6
  move.l d7,a0
  suba.l a1,a1
  moveq #0,d0
  jsr -600(a6) ; SysReqHandler, nonblocking
+ cmp.l #1,d0
+ beq choose_31
  tst.l d0
- bpl mouse_choice
+ beq choose_15
  move.l a2,d0
  beq pause
  move.l a2,a6
@@ -48,39 +53,56 @@ poll:
  jsr -30(a6) ; ReadJoyPort(1)
  bsr directions
  move.l d0,d5
- moveq #0,d0
- jsr -30(a6) ; also accept a controller in port 0
- bsr directions
- or.l d0,d5
+ ; Port 0 is the mouse port: auto-detection can transiently report joystick
+ ; directions there. Use port 1, matching the launcher itself.
  jsr -48(a6) ; GetKey; raw left/right, ignore qualifiers and key-up
  and.l #$ffff,d0
  cmp.l #$4f,d0
- bne not_left
- or.l #2,d5
-not_left:
+ beq keyboard_left
  cmp.l #$4e,d0
- bne check_neutral
- or.l #1,d5
+ beq keyboard_right
+ moveq #1,d6 ; keyboard release is independent of joystick state
+ bra check_neutral
+keyboard_left:
+ tst.l d6
+ bne choose_31 ; explicit keyboard input takes priority over joystick noise
+ bra check_neutral
+keyboard_right:
+ tst.l d6
+ bne choose_15
 check_neutral:
  tst.l d5
  bne check_choice
  moveq #1,d4
+ moveq #0,d2
+ moveq #0,d3
  bra pause
 check_choice:
  tst.l d4
  beq pause
- cmp.l #2,d5 ; simultaneous/opposing directions make no choice
+ cmp.l #3,d5 ; simultaneous/opposing directions reset the candidate
+ beq reset_direction
+ cmp.l d2,d5
+ beq stable_direction
+ move.l d5,d2
+ moveq #1,d3
+ bra pause
+stable_direction:
+ addq.l #1,d3
+ cmp.l #3,d3 ; filter single-poll detection noise (about 0.1 seconds)
+ blo pause
+ cmp.l #2,d5
  beq choose_31
  cmp.l #1,d5
  beq choose_15
+reset_direction:
+ moveq #0,d2
+ moveq #0,d3
 pause:
  move.l a4,a6
  moveq #2,d1
  jsr -198(a6) ; Delay, avoid spinning while the requester is open
  bra poll
-mouse_choice:
- cmp.l #1,d0 ; left gadget=1, right gadget=0
- beq choose_31
 choose_15:
  moveq #15,d6
  bra close_request
@@ -146,12 +168,12 @@ body:
  dc.b 'or a traditional 15kHz TV or Amiga monitor?',10,10
  dc.b 'Left: HDMI / 31kHz VGA',10
  dc.b 'Right: 15kHz TV or Amiga monitor',10,10
- dc.b 'HDMI or 31 kHz will reduce interlacing artifacts in the',10
- dc.b 'launcher, it will not affect games or demos, so if you are',10
- dc.b 'using a modern scaler or emulator/MiSTer FPGA, choose that',10
- dc.b 'option.',10,10
+ dc.b "HDMI or 31kHz VGA will reduce interlacing artifacts in the",10
+ dc.b "launcher, it will not affect games or demos.",10,10
+ dc.b "If you are using a modern scaler, emulator or MiSTer FPGA",10
+ dc.b "via HDMI, choose the 'HDMI or 31kHz VGA' option.",10,10
  dc.b 'Use your controller, keyboard arrows or mouse.',0
-gadgets: dc.b 'HDMI or VGA|15kHz TV or Amiga Monitor',0
+gadgets: dc.b 'HDMI or 31kHz VGA|15kHz TV or Amiga Monitor',0
 dos_name: dc.b 'dos.library',0
 intuition_name: dc.b 'intuition.library',0
 lowlevel_name: dc.b 'lowlevel.library',0
