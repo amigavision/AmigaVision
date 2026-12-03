@@ -1205,25 +1205,12 @@ clear_medres:
 clear_image:
  move.l 16(a2),a1
  jsr -306(a6)
- move.l 4(a2),a0
- moveq #0,d0
- move.w 46(a0),d0
- moveq #0,d1
- move.w 48(a0),d1
- moveq #0,d2
- move.w 50(a0),d2
- move.l 20(a2),a1
- mulu.w 24(a1),d2
- add.l d0,d2
- subq.l #1,d2
- moveq #0,d3
- move.w 20(a1),d3
- add.w 26(a0),d3
- mulu.w 52(a0),d3
- add.l d1,d3
- subq.l #1,d3
- move.l 16(a2),a1
- jsr -306(a6)
+ ; Reuse the launcher's clear_text method: its hi-res renderer restores
+ ; this rectangle from the skin instead of covering its artwork with a pen.
+ move.l a2,a0
+ move.l (a0),a1
+ move.l 8(a1),a1
+ jsr (a1)
  lea state(pc),a3
  rts
 
@@ -1386,5 +1373,5 @@ page_path: dc.b 'RAM:AVSSearch/',0
 empty_slot: dc.b 'QAVS:',9,10,0
 output_path: dc.b 'RAM:AVSSearch/.dir',0
  cnop 0,4
- dc.b 'AVSSRC15'
+ dc.b 'AVSSRC16'
  dc.l PATCH_BASE

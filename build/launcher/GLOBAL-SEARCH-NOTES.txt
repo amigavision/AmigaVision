@@ -1,4 +1,4 @@
-Global title search (AVSSRC15)
+Global title search (AVSSRC16)
 =============================
 / opens live search. Backspace edits; Escape returns Home. Return is never
 required to search. Three characters start matching at the next input check, with no artificial
@@ -69,7 +69,7 @@ The reload guard recovers saved RAM:AVSSearch positions from older binaries
 to Home, avoiding inactive placeholder lists after returning from a game.
 
 Applied to all four menu variants. Patch removal restores original hooks and
-relocation records, including revisions 1 through 14. No config setting or
+relocation records, including revisions 1 through 15. No config setting or
 helper change is required. Initial search opening still loads the compact
 index and initializes the fixed native list synchronously.
 
@@ -83,3 +83,7 @@ No interactive emulator was started; practical responsiveness needs testing.
 The spacer cache label contains one space, avoiding native zero-length copy
 reuse of the preceding Search label. Initialization explicitly clears the
 spacer owned string, display length and mask row; its type stays 4.
+
+When focusing search, only the thumbnail is cleared with reserved black.
+The metadata rectangle uses the existing clear_text method, which restores
+the hi-res skin artwork instead of painting an opaque black rectangle.
