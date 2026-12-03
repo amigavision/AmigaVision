@@ -1,0 +1,21 @@
+; Only the hi-res launcher ships these pristine backgrounds.
+if exists ENV:AVSLauncherFrequencyApplied
+  delete >NIL: ENV:AVSLauncherFrequencyApplied
+endif
+if NOT exists AVS:Background-15kHz.iff
+  skip DONE
+endif
+if "$AVSLauncherFrequency" EQ "31"
+  execute S:avs-launcher-monitors
+  if NOT exists ENV:AVSDblNTSCLoaded
+    echo "Cannot enable 31kHz: DblNTSC monitor driver could not load."
+    skip DONE
+  endif
+  copy >NIL: AVS:Background-31kHz.iff AVS:AmigaVisionBG.iff
+else
+  copy >NIL: AVS:Background-15kHz.iff AVS:AmigaVisionBG.iff
+endif
+if NOT warn
+  echo "1" >ENV:AVSLauncherFrequencyApplied
+endif
+LAB DONE

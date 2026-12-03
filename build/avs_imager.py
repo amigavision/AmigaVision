@@ -322,6 +322,8 @@ def remove_launcher_resolution_options(avs_path, collection):
 
 def publish_medium_only_launcher(avs_path, data_path, collection):
     """Publish the single launcher at the boot script's canonical AVS path."""
+    for asset in (Path(avs_path)/'Options.avs').glob('Launcher Refresh *kHz.*'):
+        asset.unlink()
     remove_launcher_resolution_options(avs_path, collection)
     destination = Path(data_path) / 'AVS'
     util.rm_path(str(destination))
@@ -1931,8 +1933,9 @@ def main():
                     workspace_state["add_dirs_destinations"] = add_dirs_destinations
 
         # Retire the pre-rename category inherited from older cached trees.
-        from avs_migration import migrate_language_category
+        from avs_migration import migrate_language_category, remove_legacy_refresh_options
         migrate_language_category(amiga_avs_path)
+        remove_legacy_refresh_options(amiga_avs_path)
 
         # Generate after layers so the option covers the final menu filenames.
         if args.chipset_profile == 'ecs':

@@ -1,0 +1,32 @@
+; Register both double-scan monitors before opening the launcher.
+; ENV flags are session-only, so each driver runs at most once per boot.
+if NOT exists ENV:AVSDblNTSCLoaded
+  if exists DEVS:Monitors/DblNTSC
+    DEVS:Monitors/DblNTSC
+    if NOT warn
+      echo "1" >ENV:AVSDblNTSCLoaded
+    endif
+  else
+    if exists SYS:Storage/Devs/Monitors/DblNTSC
+      SYS:Storage/Devs/Monitors/DblNTSC
+      if NOT warn
+        echo "1" >ENV:AVSDblNTSCLoaded
+      endif
+    endif
+  endif
+endif
+if NOT exists ENV:AVSDblPALLoaded
+  if exists DEVS:Monitors/DblPAL
+    DEVS:Monitors/DblPAL
+    if NOT warn
+      echo "1" >ENV:AVSDblPALLoaded
+    endif
+  else
+    if exists SYS:Storage/Devs/Monitors/DblPAL
+      SYS:Storage/Devs/Monitors/DblPAL
+      if NOT warn
+        echo "1" >ENV:AVSDblPALLoaded
+      endif
+    endif
+  endif
+endif

@@ -220,7 +220,8 @@ def install_launcher(avs_path, collection, image_root='data/img_ecs', launcher_r
     for image in list(root.rglob('*.iff')):
         rel = image.relative_to(root)
         if (str(rel) in title_images or image.name.startswith('skin-')
-                or image.name in {'AmigaVisionBG.iff', 'AmigaVisionEmpty.iff'}
+                or image.name in {'AmigaVisionBG.iff', 'AmigaVisionEmpty.iff',
+                                  'Background-15kHz.iff', 'Background-31kHz.iff'}
                 or image.stem.lower().endswith(('-qr', '-qr2'))):
             image.unlink()
             continue
@@ -272,7 +273,8 @@ def install_launcher(avs_path, collection, image_root='data/img_ecs', launcher_r
                     break
         if not found:
             missing.append(entry_id)
-    for name in ['AmigaVisionBG.iff','AmigaVisionEmpty.iff']:
+    for name in ['AmigaVisionBG.iff','AmigaVisionEmpty.iff',
+                 'Background-15kHz.iff','Background-31kHz.iff']:
         copy(Path(name), root/name, launcher=True)
     # About QR is optional; archived About-QR2.iff must not reactivate it.
     if (Path(launcher_root)/'About-qr.iff').is_file():

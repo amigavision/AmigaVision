@@ -1,0 +1,6 @@
+
+            Launcher Refresh: 15kHz
+
+       Restore the standard display mode
+
+      Applies to the hi-res launcher only

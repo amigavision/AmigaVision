@@ -1,0 +1,17 @@
+if NOT exists Data:AVS/Background-31kHz.iff
+  skip DONE
+endif
+set avschoice `RequestChoice "Launcher Refresh: 31kHz" "Only for 31kHz CRTs or HDMI,*Ndo not use for a standard 15kHz CRT." "Use 31kHz|Cancel"`
+if NOT "$avschoice" EQ "1"
+  skip DONE
+endif
+echo "31" >ENV:AVSLauncherFrequency
+execute S:avs-launcher-frequency
+if exists ENV:AVSLauncherFrequencyApplied
+  echo "31" >ENVARC:AVSLauncherFrequency
+  assign >NIL: exists Saves:
+  if not warn
+    echo "31" >Saves:AVSLauncherFrequency
+  endif
+endif
+LAB DONE

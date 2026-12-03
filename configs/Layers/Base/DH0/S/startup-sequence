@@ -132,6 +132,14 @@ if not warn
           endif
         endif
       endif
+      assign >NIL: exists Saves:
+      if not warn
+        if exists Saves:AVSLauncherFrequency
+          copy >NIL: Saves:AVSLauncherFrequency ENV:AVSLauncherFrequency
+        endif
+      endif
+      execute S:avs-launcher-monitors
+      execute S:avs-launcher-frequency
       assign WHD0: Data:WHD
       assign >NIL: exists WHDSaves:
       if warn

@@ -1,0 +1,13 @@
+if NOT exists Data:AVS/Background-15kHz.iff
+  skip DONE
+endif
+echo "15" >ENV:AVSLauncherFrequency
+execute S:avs-launcher-frequency
+if exists ENV:AVSLauncherFrequencyApplied
+  echo "15" >ENVARC:AVSLauncherFrequency
+  assign >NIL: exists Saves:
+  if not warn
+    echo "15" >Saves:AVSLauncherFrequency
+  endif
+endif
+LAB DONE
