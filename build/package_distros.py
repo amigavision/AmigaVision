@@ -969,8 +969,8 @@ def main():
             if not args.no_xz_reuse:
                 args._xz_manifest_dir = session_dir / "xz-manifests"
         for package in packages:
-            platform_dir = output_dir / PLATFORM_DIRECTORIES[package]
-            if not args.dry_run:
+            platform_dir = output_dir if args.package == "all" else output_dir / PLATFORM_DIRECTORIES[package]
+            if not args.dry_run and args.package != "all":
                 platform_dir.mkdir(parents=True, exist_ok=True)
             started_at = time.time()
             log_step(f"Starting package: {package}")
@@ -1020,6 +1020,8 @@ def main():
                     list_archive_contents(created[-1], archive_tool=archive_tool, xz_tool=xz_tool, dry_run=args.dry_run)
                 if directory_output:
                     log_step("Uncompressed release folders ready; archive checksums skipped")
+                elif args.package == "all":
+                    pass  # Full distro releases contain archives only, without checksum sidecars.
                 elif args.dry_run:
                     log_step(f"[dry-run] Would write SHA-256 and MD5 checksums for {created[-1].name}")
                 else:
@@ -1036,7 +1038,7 @@ def main():
             finally:
                 if not args.dry_run:
                     scratch = platform_dir / ".build"
-                    if scratch.exists():
+                    if args.package != "all" and scratch.exists():
                         log_step(f"Removing packaging scratch directory {scratch}")
                         cleanup_stage_dir(scratch)
                     if package == "emulators" and getattr(args, "_shared_7z", None):
@@ -1067,6 +1069,12 @@ def main():
         finally:
             if session is not None:
                 session.cleanup()
+                # Flat releases share .build with the run-local seeds and
+                # manifests. Keep it until every consumer has finished.
+                for name in ("tmp", "cd32"):
+                    scratch = output_dir / ".build" / name
+                    if scratch.exists():
+                        cleanup_stage_dir(scratch)
                 try:
                     (output_dir / ".build").rmdir()
                 except OSError:

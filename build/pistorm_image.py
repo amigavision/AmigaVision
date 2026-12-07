@@ -447,7 +447,7 @@ def main():
     p.add_argument('--amiberry', type=Path, required=True)
     p.add_argument('--archive', action='store_false', dest='skip_archive', default=False)
     p.add_argument('--skip-archive', action='store_true', help='Keep an uncompressed .img instead of .img.xz')
-    p.add_argument('--skip-checksums', action='store_true', help='Let the parent distro packager write checksums once')
+    p.add_argument('--skip-checksums', action='store_true', help='Suppress separate checksum files (used by distro packaging)')
     p.add_argument('--cache', type=Path, default=ROOT / 'data/cache/pistorm')
     p.add_argument('--reuse-seed', type=Path, help='Current-run Amiga HDF xz archive')
     p.add_argument('--reuse-manifest', type=Path, help='Hashes recorded during seed compression')

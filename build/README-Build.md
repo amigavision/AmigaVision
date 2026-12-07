@@ -47,7 +47,7 @@ RPi images, private PiStorm HDF copies, CD32 payload generation, shared compress
 blocks, download caches, and compressor scratch files. The output-side `.build`
 cleanup does not remove configured source images or persistent image-build caches.
 
-Both real Amiga archives are included: `AmigaVision-Amiga-<date>.img.xz` from the main HDF and `AmigaVision-Amiga-ECS-<date>.img.xz` from the ECS HDF, with SHA-256 and MD5 checksum files.
+Both real Amiga archives are included: `AmigaVision-Amiga-<date>.img.xz` from the main HDF and `AmigaVision-Amiga-ECS-<date>.img.xz` from the ECS HDF.
 
 Amiga/ECS compression defaults to xz preset 1. Use `make distros AMIGA_XZ_PRESET=6` to restore the previous compression setting, or choose any preset from 0 to 9. PiStorm and RPi continue to use preset 1. The format remains `.img.xz` for all disk-image releases.
 
@@ -89,15 +89,15 @@ lookup, assembly, verification, reused/changed block counts, and zero decoded
 seed bytes. Check these stages separately when comparing runs; package order
 has changed and destination-drive conditions can affect timings.
 
-Each platform has a dedicated output directory, such as `AmigaVision-Amiga-ECS/`, containing its dated archive and adjacent `.sha256.txt` and `.md5.txt` files. The same layout applies to individual packaging targets. Uncompressed emulator releases live under `AmigaVision-Emulators/` in their dated release folder.
+`make distros` writes all dated release archives directly into the selected output directory, without platform subdirectories or checksum sidecar files. Selected-package distro runs use the same flat layout. Individual platform targets retain their dedicated directories and checksum files; uncompressed emulator releases live under `AmigaVision-Emulators/` in their dated release folder. Internal block hashes, CRCs, and full-image verification remain part of the build.
 
 MiSTer templates live in `content/distro_mister/`; external MiSTer payloads live in `$AVSCONTENT/distro_mister/`. Packaging combines those sources with the main HDF and generated listings, rather than copying miscellaneous build outputs. Emulator templates remain in `content/distro_emulators/`, with the external Visuals payload in `$AVSCONTENT/distro_emulators/Amiberry/Visuals/`. MiSTer sources no longer contain emulator Visuals or UAE launcher configurations.
 
 `make pi` discovers a `RePlayOS*.img.zst` blank base in `REPLAYOS_BASE_IMG` (a file or directory). Fast zstd level 1 is used for the blank at rest: its mostly empty filesystem compresses well and unpacks quickly. Raw `.img` and gzip-compressed bases are also accepted. The prepared blank's `replay` filesystem must already fit the HDF plus at least 100 MiB of free space after copying support files; increasing only the raw container size does not resize that filesystem. The enlarged AmigaVision base has a 16.25 GiB replay partition and a 22.37 GB raw size, requiring a 32 GB or larger card.
 
-Pi packaging unpacks a temporary image on the selected output storage, mounts and populates its replay partition, unmounts and detaches it, then writes `AmigaVision-RPi-<date>.img.xz` with multithreaded xz at preset 1, matching the existing release compression. The temporary raw image is removed after compression, including on failure, and the compressed blank base remains unchanged for the next run. Allow room on the output storage for both the raw working image and the compressed release. Pi releases receive the usual SHA-256 and MD5 checksum files.
+Pi packaging unpacks a temporary image on the selected output storage, mounts and populates its replay partition, unmounts and detaches it, then writes `AmigaVision-RPi-<date>.img.xz` with multithreaded xz at preset 1, matching the existing release compression. The temporary raw image is removed after compression, including on failure, and the compressed blank base remains unchanged for the next run. Allow room on the output storage for both the raw working image and the compressed release.
 
-Packaging stages payloads and writes compressed artifacts on the selected output storage. Compressor scratch files use its `.build/tmp` directory, including an explicit 7z working-directory setting. This also applies when packaging an individual distribution. CD32 ZIP staging and emulator installer staging use the output storage as well. Each platform’s `.build` directory is removed after its packaging step, on success or failure; finished artifacts and checksum files remain.
+Packaging stages payloads and writes compressed artifacts on the selected output storage. Compressor scratch files use its `.build/tmp` directory, including an explicit 7z working-directory setting. CD32 ZIP staging and emulator installer staging use the output storage as well. Full distro runs retain their shared workspace until all seed consumers finish and remove it on exit; only the finished archives remain. Individual targets remove their platform `.build` directory after packaging, on success or failure.
 
 Full runs compress the main and saves HDFs once into independent 7z blocks at level 3. Each platform compresses only its smaller support files. The assembler writes the shared compressed blocks, platform blocks, and combined metadata directly into each final archive in one pass, without copying and repeatedly updating a large archive. It preserves filenames, CRCs, permissions, and timestamps; its inputs must use the non-solid, plain-header layout generated by these scripts. This shared seed is created lazily when MiSTer starts, after the disk-image builds have finished, and deleted after Emulators finishes.
 
@@ -105,7 +105,7 @@ PiStorm generates a small MBR/FAT boot prefix and streams it, the patched HDF, a
 
 PiStorm compression reports input supplied, compressed output size, and elapsed time every 15 seconds, including while xz finishes buffered work. Input reaching 100% means all image bytes have been supplied; compression can still be running. Verification reports bytes checked separately.
 
-Stage timing messages distinguish shared compression, platform-file compression, single-pass archive assembly, PiStorm prefix creation/streaming/verification, and checksums. RPi reports unpacking, attachment, mounting, support/BIOS copying, HDF copying, metadata cleanup, flushing, unmounting, and detachment separately.
+Stage timing messages distinguish shared compression, platform-file compression, single-pass archive assembly, and PiStorm prefix creation/streaming/verification. Individual targets also time checksum-file generation. RPi reports unpacking, attachment, mounting, support/BIOS copying, HDF copying, metadata cleanup, flushing, unmounting, and detachment separately.
 
 For full-file compression measurements without retaining extra large archives, run the following with the images closed:
 
