@@ -1,6 +1,6 @@
 - 060 Demos:
   - rank: 6
-  - note: "Requires AGA/060. If using emulator: Set to 68060. Not supported on MiSTer yet."
+  - note: "Requires AGA/060. If using emulator: Switch CPU to 68060. Not supported on MiSTer yet."
   - demo-notwhdl--focusdesign-1992-060
   - demo-notwhdl--focusdesign-bekoolfool-060
   - demo-notwhdl--capsule-brutalism-060
