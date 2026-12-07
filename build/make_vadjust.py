@@ -1,91 +1,25 @@
 #!/usr/bin/env python3
+"""Generate Minimig capture records for 1080p,40:27,vscale_mode=1.
 
-# AVSImager: vadjust.dat creation utility
-
-# v_shift expressible range:
-#   NTSC-5X: -16 ... 9
-#   NTSC-6X: -16 ... 45
-#   PAL-4X:  -11 ... 5
-#   PAL-5X:  -11 ... 59
-#   PAL-6X:  -11 ... 95
-
-# Pixel aspect ratios to support:
-# 1:1   = 1.0
-# 16:15 = 1.06667
-# 5:6   = 0.83333
-# https://eab.abime.net/showthread.php?t=50015
-# http://coppershade.org/articles/More!/Topics/Correct_Amiga_Aspect_Ratio/
-
-# Minimig viewport width:
-# (offsets in SHR pixels -> reported width)
-#   0 : 0   -> 754 HR pixels at max overscan (377)
-#  76 : 0   -> 716 HR pixels at max centered overscan (358)
-# 152 : 76  -> 640 HR pixels at minimum size without underscan
-
-# Base resolution: 320x216 @ 5X
-#  - 1600x1080 @ 1:1 PAR, 40:27 DAR
-#  - 1706x1080 @ 16:15 PAR, ~74:47 DAR
-
-# Possible display aspect ratios:
-# 40:27 = 1.4814814815 (1:1 PAR for 5X)
-# 74:47 = 1.5744680851 (16:15 PAR for 5X, too wide for 4X)
-# 75:49 = 1.5306122448 (halfway point between the two above)
-# https://morf77.pythonanywhere.com/ar
-
-# 4X PAL mode if using 1600x1080:
-# Reverse adjusted for 16:15 -> 1500 ~> 748x270 (hires)
-# 754-748 = 6 -> 0:12 SHR crop
-
-# 5:6 PAR for 5X at 40:27 (NTSC pixel aspect ratio)
-# 1600x1080 -> 320 -> *(5/6) ~= 268
-# Add 52 LR pixels of overscan -> 208 SHR pixels -> 132:76 SHR crop -> 0:20
-
-# Older notes:
-# 4X crop with max centered overscan -> 358x270
-# Enlarged to 1080p -> 1432x1080
-# Adjusted for 16:15 PAR -> 1528x1080
-#
-# -> Optimal 5x crop in 1528x1080 for 16:15 PAR
-# 1432 horizontal pixels / 5 -> 286 -> Way too much underscan
-
+Default records reproduce the hardware-verified checkerboard profile.
+Explicit game profiles retain square PAL5x/PAL60 and optional6x framing;
+PAL4x and NTSC-corrected5x use the confirmed integer horizontal grid.
+DBL records survive every profile generation. Offsets count capture samples,
+not HDMI pixels; standard hires has two samples/pixel, DBL has one.
+"""
 import argparse
 import struct
-import sys
 
-# -----------------------------------------------------------------------------
 VSHIFT_MIN = -16
 VSHIFT_MAX = 96
-
 VADJUST_LEN = 1024
+STANDARD_H_OFFSET = 12  # Capture moves right; standard-mode picture moves left.
 
-BASE_HL = 152
-BASE_HR = 76
-PAL4_HL = 12
-PAL4_HR = 0
-NTSC_HL = 20
-NTSC_HR = 0
-
-PAL4_HL_EXPAND = 0
-PAL4_HR_EXPAND = 0
-
-base_values = {
-    "pal": {
-        4: ((PAL4_HL, PAL4_HR), (11, 6)),
-        5: ((BASE_HL, BASE_HR), (11, 60)),
-        6: ((BASE_HL, BASE_HR), (11, 96)),
-    },
-    "ntsc": {
-        5: ((BASE_HL, BASE_HR), (16, 10)),
-        6: ((BASE_HL, BASE_HR), (16, 46)),
-    }
-}
-
-# mode, name, ntsc, laced
 modes = [
     (0x000F25E4, "NTSC LowRes", True, False),
     (0x000F15E4, "NTSC LowRes--", True, False),
     (0x010F25E4, "NTSC HiRes", True, False),
-    (0x000F15E4, "NTSC HiRes--", True, False),
+    (0x010F15E4, "NTSC HiRes--", True, False),
     (0x020F25E4, "NTSC SuperHiRes", True, False),
     (0x020F15E4, "NTSC SuperHiRes--", True, False),
     (0x001E35E4, "NTSC LowRes Laced", True, True),
@@ -108,76 +42,65 @@ modes = [
     (0x0223C5E4, "PAL SuperHiRes Laced--", False, True)
  ]
 
-def make_vadjust(scale=0, v_shift=0, ntsc=False):
-    if ntsc:
-        scale = 5
-    out = bytes()
 
-    for mode in modes:
-        id = mode[0]
-        mode_is_ntsc = bool(mode[2])
-        lace = bool(mode[3])
+DBL_RECORDS = (
+    (0x021C8310, 145, 1, 0, -1),
+    (0x02228310, 58, 74, 0, -1),
+)
 
-        # get base values
-        if mode_is_ntsc:
-            sf = scale if scale in [5, 6] else 5
-            ((l, r), (t, b)) = base_values["ntsc"][sf]
-            if ntsc and sf == 5:
-                (l, r) = (NTSC_HL, NTSC_HR)
-        else:
-            sf = scale if scale in [4, 5, 6] else 4
-            ((l, r), (t, b)) = base_values["pal"][sf]
-            if ntsc and sf == 5:
-                (l, r) = (NTSC_HL, NTSC_HR)
-        # interlace adjustment
-        if lace:
-            b -= 1
-        # negate right/bottom offset
-        r = 4096 - r
-        b = 4096 - b
-        # adjust for vertical shift
-        if v_shift != 0:
-            vsh = v_shift
-            if t + vsh < 0:
-                vsh = -t
-            if b + vsh > 4095:
-                vsh = 4095 - b
-            t += vsh
-            b += vsh
 
-        out += struct.pack("<I", id)
-        out += struct.pack("<H", r)
-        out += struct.pack("<H", l)
-        out += struct.pack("<H", b)
-        out += struct.pack("<H", t)
-        out += struct.pack("<I", 0)
+def crop_values(key, mode_ntsc, lace, scale=0, ntsc=False):
+    """Return signed left/end/top/end registers before game shifts."""
+    raw_height = (key >> 12) & 4095
+    if lace:
+        # Interlaced screen geometry is independent of progressive overscale.
+        if mode_ntsc:
+            left, end = (96, -132) if (key >> 24) == 1 else (152, -76)
+            return left, end, 16, -9
+        return -64, 28, 11, -5
+    top = 16 if mode_ntsc else 11
+    default = scale == 0 and not ntsc
+    sf = 5 if ntsc else max(5 if mode_ntsc else 4, min(6, scale))
+    if default or ntsc or (not mode_ntsc and sf == 4):
+        left, end = -64, 28
+    else:
+        left, end = 152, -76
+    height = 216 if sf == 5 else 180 if sf == 6 else 270
+    return left, end, top, -(raw_height - top - height)
 
-    if len(out) < VADJUST_LEN:
-        out += bytes(VADJUST_LEN - len(out))
-    return out
 
-# -----------------------------------------------------------------------------
+def make_vadjust(scale=0, v_shift=0, ntsc=False, h_shift=0):
+    out = bytearray(VADJUST_LEN)
+    for i, (key, name, mode_ntsc, lace) in enumerate(modes):
+        left, end, top, bottom = crop_values(key, mode_ntsc, lace, scale, ntsc)
+        left += STANDARD_H_OFFSET
+        end += STANDARD_H_OFFSET
+        # Retain native vertical-shift limits: crop start cannot be negative,
+        # and encoded bottom must not cross zero into absolute-line semantics.
+        vertical = max(-top, min(-bottom - 1, v_shift))
+        horizontal = max(-2048 - min(left, end),
+                         min(2047 - max(left, end), h_shift))
+        struct.pack_into('<4I', out, i * 16, key,
+                         (((left + horizontal) & 4095) << 16) | ((end + horizontal) & 4095),
+                         ((top + vertical) << 16) | ((bottom + vertical) & 4095), 0)
+    for i, (key, left, end, top, bottom) in enumerate(DBL_RECORDS, len(modes)):
+        struct.pack_into('<4I', out, i * 16, key,
+                         (left << 16) | (end & 4095),
+                         (top << 16) | (bottom & 4095), 0)
+    return bytes(out)
+
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("-o", "--out", dest="out_vadjust", metavar="FILE", help="output file")
-    parser.add_argument("--scale", dest="scale", type=int, default=0, help="create viewport crops with forced scale factor (5 or 6)")
-    parser.add_argument("--vshift", dest="v_shift", type=int, default=0, help="set vertical shift (positive values move visible image up)")
-    parser.add_argument("--ntsc", dest="ntsc", action="store_true", default=False, help="NTSC pixel aspect ratio (5:6 PAR for 5X scale)")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('-o', '--out', type=argparse.FileType('wb'), required=True)
+    parser.add_argument('--scale', type=int, default=0)
+    parser.add_argument('--vshift', type=int, default=0)
+    parser.add_argument('--hshift', type=int, default=0)
+    parser.add_argument('--ntsc', action='store_true', help='4:5 lowres pixel correction at5x')
+    args = parser.parse_args()
+    with args.out:
+        args.out.write(make_vadjust(args.scale, args.vshift, args.ntsc, args.hshift))
 
-    try:
-        args = parser.parse_args()
 
-        if args.out_vadjust:
-            out = make_vadjust(scale=args.scale, v_shift=args.v_shift, ntsc=args.ntsc)
-            with open(args.out_vadjust, "wb") as f:
-                f.write(out)
-        return 0
-
-    # except Exception as err:
-    except IOError as err:
-        print("error - {}".format(err))
-        sys.exit(1)
-
-if __name__ == "__main__":
-    sys.exit(main())
+if __name__ == '__main__':
+    main()

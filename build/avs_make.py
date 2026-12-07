@@ -865,6 +865,10 @@ def make_runscript(entry, template, quiet: bool) -> str:
         # Tall-pixel profiles always use 5x, regardless of the scale field.
         if video_profile in (1, 3):
             vadjust_scale = 5
+        elif video_profile == 2 and not vadjust_scale:
+            # PAL60 uses square 5x pixels; a no-argument reset now selects
+            # the tall-pixel NTSC desktop grid instead.
+            vadjust_scale = 5
         # vertical shift
         vadjust_vshift = util.parse_int(entry.get("vshift", 0))
         vadjust_vshift = min(max(vadjust_vshift, VSHIFT_MIN), VSHIFT_MAX)
