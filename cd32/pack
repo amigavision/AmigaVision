@@ -1,13 +1,16 @@
 #!/bin/bash
 
-date_str=$1
-output_path=$2
+set -euo pipefail
+
+date_str=${1:-}
+output_path=${2:-}
+skip_archive=${3:-}
 
 if [ -z "$date_str" ]; then
   echo "No archive suffix"
 else
   script_dir="$(cd "$(dirname "$0")" && pwd)"
-  if [ -n "$AVSDEST" ]; then
+  if [ -n "${AVSDEST:-}" ]; then
     avsdest="${AVSDEST%/}"
     avsdest="${avsdest#\"}"
     avsdest="${avsdest%\"}"
@@ -18,6 +21,9 @@ else
     output_dir="$(cd "$script_dir/../.." && pwd)/AV-Output/CD32-Output"
   fi
   arc_name="!AmigaVision-CD32-MiSTer-$date_str.zip"
+  if [ "$skip_archive" = "--skip-archive" ]; then
+    arc_name="${arc_name%.zip}"
+  fi
   if [ -z "$output_path" ]; then
     output_path="$script_dir/$arc_name"
   fi
@@ -27,9 +33,23 @@ else
   stage_dir="$(mktemp -d "$output_parent/.cd32-pack.XXXXXX")"
   export TMPDIR="$stage_dir" TMP="$stage_dir" TEMP="$stage_dir"
   trap 'rm -rf "$stage_dir"' EXIT
-  rm -f "$output_path"
+  if [ "$skip_archive" = "--skip-archive" ]; then
+    if [ -e "$output_path" ]; then
+      echo "Output already exists: $output_path" >&2
+      exit 1
+    fi
+  else
+    rm -f "$output_path"
+  fi
   cp -R "$output_dir"/. "$stage_dir/"
   cp "$script_dir/ReadMe.txt" "$stage_dir/ReadMe.txt"
+  if [ "$skip_archive" = "--skip-archive" ]; then
+    find "$stage_dir" -type f \( -name '.DS_Store' -o -name '._*' \) -delete
+    rm -rf "$stage_dir/__MACOSX"
+    mv "$stage_dir" "$output_path"
+    echo "Kept uncompressed CD32 release: $output_path"
+    exit 0
+  fi
   (
     cd "$stage_dir" || exit 1
     zip -rq "$output_path" . -x '*/.DS_Store' '.DS_Store' '*/._*' '._*' '__MACOSX/*'

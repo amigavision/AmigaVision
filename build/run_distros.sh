@@ -10,7 +10,8 @@ Usage:
 Environment:
   DISTRO_DATE            Release version. Defaults to today's date.
   DISTRO_OUT             Default output directory.
-  EMULATORS_ARCHIVE      Standalone emulator archive preference; full runs archive.
+  DISTRO_ARCHIVE         Standalone archive preference: auto (prompt), 0 or 1.
+  EMULATORS_ARCHIVE      Legacy standalone emulator archive preference.
 
 --build-all reuses existing main, ECS, and Mini images, builds missing images,
 and prepares listings before packaging all distributions.
@@ -20,9 +21,11 @@ It asks only for the version and output directory at the start.
 
 If stdin is interactive, the script prompts before packaging starts so the
 release date and output directory can be confirmed or edited.
-For emulators, it also asks whether to create a 7z archive (default: no).
-Pass --skip-emulator-archive or --emulator-archive to choose without a prompt.
-Noninteractive emulator runs keep the folders unless --emulator-archive is passed.
+Standalone targets also ask whether to compress the release (default: no).
+No keeps the release folder or raw disk image, depending on the target.
+Pass --skip-archive or --archive to choose without a prompt.
+Noninteractive standalone runs keep uncompressed output by default.
+The legacy --skip-emulator-archive and --emulator-archive flags still work.
 EOF
 }
 
@@ -39,7 +42,7 @@ build_all=false
 pistorm=false
 explicit_output=""
 package_args=()
-emulator_package=false
+all_packages=false
 archive_choice_explicit=false
 main_hdf=""
 ecs_hdf=""
@@ -92,11 +95,11 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     emulators|all)
-      emulator_package=true
+      if [[ "$1" == all ]]; then all_packages=true; fi
       package_args+=("$1")
       shift
       ;;
-    --skip-emulator-archive|--emulator-archive)
+    --skip-archive|--archive|--skip-emulator-archive|--emulator-archive)
       archive_choice_explicit=true
       package_args+=("$1")
       shift
@@ -104,6 +107,15 @@ while [[ $# -gt 0 ]]; do
     *) package_args+=("$1"); shift ;;
   esac
 done
+
+if [[ "$archive_choice_explicit" == false && "$build_all" == false && "$all_packages" == false ]]; then
+  case "${DISTRO_ARCHIVE:-auto}" in
+    0) package_args+=(--skip-archive); archive_choice_explicit=true ;;
+    1) package_args+=(--archive); archive_choice_explicit=true ;;
+    auto) ;;
+    *) printf 'error: DISTRO_ARCHIVE must be auto, 0 or 1\n' >&2; exit 2 ;;
+  esac
+fi
 
 if [[ "$pistorm" == true && -n "$explicit_output" ]]; then
   output_dir="$(dirname "$(python3 build/user_paths.py "$explicit_output")")"
@@ -125,14 +137,14 @@ if [[ -t 0 ]]; then
 
   output_dir="$(python3 build/user_paths.py "$output_dir")"
 
-  if [[ "$build_all" == false && "$emulator_package" == true && "$archive_choice_explicit" == false ]]; then
+  if [[ "$build_all" == false && "$all_packages" == false && "$archive_choice_explicit" == false ]]; then
     while true; do
-      printf 'Create a 7z archive of the emulator folders? [y/N]: '
+      printf 'Create a compressed release archive? [y/N]: '
       read -r archive_answer
       case "$archive_answer" in
-        y|Y|yes|YES) break ;;
+        y|Y|yes|YES) package_args+=(--archive); break ;;
         ""|n|N|no|NO)
-          package_args+=(--skip-emulator-archive)
+          package_args+=(--skip-archive)
           break
           ;;
         *) printf 'Please answer yes or no.\n' ;;
@@ -222,13 +234,13 @@ if [[ "$build_all" == true ]]; then
   export TMPDIR="$work_dir/tmp" TMP="$work_dir/tmp" TEMP="$work_dir/tmp"
   package_args+=(--main-hdf "$main_hdf" --ecs-hdf "$ecs_hdf" --mini-hdf "$mini_hdf"
                  --listings-dir "$work_dir/listings")
-  # A complete distro run always publishes an uploadable emulator archive.
-  package_args+=(--emulator-archive)
+  # A complete distro run always publishes compressed release artifacts.
+  package_args+=(--archive --emulator-archive)
   archive_choice_explicit=true
 fi
 
-if [[ ! -t 0 && "$emulator_package" == true && "$archive_choice_explicit" == false ]]; then
-  package_args+=(--skip-emulator-archive)
+if [[ ! -t 0 && "$build_all" == false && "$all_packages" == false && "$archive_choice_explicit" == false ]]; then
+  package_args+=(--skip-archive)
 fi
 
 if [[ "$pistorm" == true ]]; then

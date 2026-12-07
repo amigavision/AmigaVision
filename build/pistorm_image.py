@@ -399,6 +399,43 @@ def compress_streamed_image(prefix, hdf, boot, output, xz_tool='xz', reuse_seed=
         partial.unlink(missing_ok=True)
 
 
+def write_raw_image(prefix, hdf, boot, output):
+    """Publish an uncompressed image after verifying the complete byte stream."""
+    expected_size = validate(prefix, hdf, boot, prefix_only=True)
+    inputs = [(source, source.stat()) for source in (prefix, hdf)]
+    padding = expected_size - sum(stat.st_size for _, stat in inputs)
+    if padding < 0 or padding > 1024 * 1024:
+        raise ValueError('Invalid PiStorm partition padding')
+    if output.exists():
+        raise FileExistsError(f'Output already exists: {output}')
+    partial = output.with_name(output.name + f'.partial.{os.getpid()}')
+    expected = hashlib.sha256()
+    try:
+        supplied = [0]
+        with timed_step('write uncompressed PiStorm image'), partial.open('xb') as dest, \
+                stream_progress('raw image', expected_size, supplied):
+            for source, _ in inputs:
+                with source.open('rb') as file:
+                    while chunk := file.read(4 * 1024 * 1024):
+                        dest.write(chunk)
+                        expected.update(chunk)
+                        supplied[0] += len(chunk)
+            zeros = bytes(padding)
+            dest.write(zeros)
+            expected.update(zeros)
+            supplied[0] += padding
+        for source, before in inputs:
+            after = source.stat()
+            if (before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+                raise ValueError(f'PiStorm stream input changed: {source}')
+        with timed_step('verify uncompressed PiStorm image'):
+            if partial.stat().st_size != expected_size or sha(partial) != expected.hexdigest():
+                raise ValueError('Uncompressed PiStorm image differs from input stream')
+        partial.replace(output)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--model', choices=('pistorm', 'pistorm32lite'), default='pistorm32lite')
@@ -408,6 +445,8 @@ def main():
     p.add_argument('--output-dir', type=Path, help='Directory selected by run_distros.sh; defaults to DISTRO_OUT or AVSDEST/distros')
     p.add_argument('--date-stamp', default=os.environ.get('DISTRO_DATE', date.today().strftime('%Y.%m.%d')))
     p.add_argument('--amiberry', type=Path, required=True)
+    p.add_argument('--archive', action='store_false', dest='skip_archive', default=False)
+    p.add_argument('--skip-archive', action='store_true', help='Keep an uncompressed .img instead of .img.xz')
     p.add_argument('--skip-checksums', action='store_true', help='Let the parent distro packager write checksums once')
     p.add_argument('--cache', type=Path, default=ROOT / 'data/cache/pistorm')
     p.add_argument('--reuse-seed', type=Path, help='Current-run Amiga HDF xz archive')
@@ -421,11 +460,16 @@ def main():
     if not args.output:
         output_dir = output_dir / f'AmigaVision-{variant}'
     filename = Path(normalize_path(args.output)).name if args.output else f'AmigaVision-{variant}-{args.date_stamp}.img.xz'
+    if args.skip_archive and filename.endswith('.img.xz'):
+        filename = filename[:-3]
     args.output = output_dir / filename
     for key in ('hdf', 'rom', 'output', 'amiberry', 'cache'):
         setattr(args, key, getattr(args, key).expanduser().resolve())
-    if args.output in (args.hdf, args.rom) or not str(args.output).endswith('.img.xz'):
-        p.error('Output must be a separate .img.xz file')
+    suffix = '.img' if args.skip_archive else '.img.xz'
+    if args.output in (args.hdf, args.rom) or not str(args.output).endswith(suffix):
+        p.error(f'Output must be a separate {suffix} file')
+    if args.skip_archive and args.output.exists():
+        p.error(f'Output already exists: {args.output}')
     for path in (args.hdf, args.rom, args.amiberry):
         if not path.is_file():
             p.error(f'Required file missing: {path}')
@@ -454,8 +498,11 @@ def main():
         with timed_step('assemble PiStorm boot prefix'):
             subprocess.run([str(converter), str(candidate), '-fatsize', '64', '-fatdir', str(boot),
                             '-output', str(prefix), '-prefix-only'], check=True)
-        compress_streamed_image(prefix, candidate, boot, args.output,
-                                reuse_seed=args.reuse_seed, reuse_manifest=args.reuse_manifest)
+        if args.skip_archive:
+            write_raw_image(prefix, candidate, boot, args.output)
+        else:
+            compress_streamed_image(prefix, candidate, boot, args.output,
+                                    reuse_seed=args.reuse_seed, reuse_manifest=args.reuse_manifest)
     if not args.skip_checksums:
         with timed_step('PiStorm checksums'):
             checksums = write_checksums(args.output)

@@ -94,6 +94,10 @@ def parse_args():
     parser.add_argument("--pistorm-rom", help="Kickstart ROM for PiStorm images; defaults to --rom-file")
     parser.add_argument("--archive-tool")
     parser.add_argument("--windows-installer", help="Local Windows setup executable; defaults to the checked-in repo copy")
+    parser.add_argument("--archive", action="store_false", dest="skip_archive", default=False,
+                        help="Create the compressed release artifact (always used by all/distros).")
+    parser.add_argument("--skip-archive", action="store_true",
+                        help="Keep release folders or raw images instead of compressing them.")
     parser.add_argument("--emulator-archive", action="store_false", dest="skip_emulator_archive",
                         help="Create a 7z archive of the emulator folders.", default=False)
     parser.add_argument("--skip-emulator-archive", action="store_true",
@@ -504,14 +508,21 @@ def build_cd32_release(args, output_path, dry_run=False):
     log_step("Generating CD32 preset variants")
     run_command([sys.executable, str(generator)], dry_run=dry_run, env=env)
 
-    if not dry_run and output_path.exists():
+    if skip_archive(args):
+        require_new_output(output_path)
+    elif not dry_run and output_path.exists():
         output_path.unlink()
 
-    log_step("Packing CD32 release archive")
-    run_command(["bash", str(pack_script), args.date_stamp, str(output_path)], dry_run=dry_run,
-                env=env)
+    log_step("Packing CD32 release")
+    command = ["bash", str(pack_script), args.date_stamp, str(output_path)]
+    if skip_archive(args):
+        command.append("--skip-archive")
+    run_command(command, dry_run=dry_run, env=env)
     if not dry_run:
-        require_file(output_path, "Generated CD32 distro archive")
+        if skip_archive(args):
+            require_dir(output_path, "Generated CD32 distro folder")
+        else:
+            require_file(output_path, "Generated CD32 distro archive")
     return output_path
 
 
@@ -585,6 +596,24 @@ def list_archive_contents(artifact_path, archive_tool=None, xz_tool=None, dry_ru
     raise ValueError(f"Unsupported artifact type for listing: {artifact_path}")
 
 
+def skip_archive(args):
+    return bool(getattr(args, "skip_archive", False))
+
+
+def require_new_output(path):
+    if path.exists():
+        raise FileExistsError(f"Output already exists: {path}. Choose another output directory or release date.")
+
+
+def keep_release_directory(stage, output, dry_run=False):
+    require_new_output(output)
+    if dry_run:
+        log_step(f"[dry-run] Would keep release folders at {output}")
+    else:
+        stage.rename(output)
+        log_step(f"Kept release folders at {output}; skipping archive compression")
+
+
 def package_mister(args, output_dir, archive_tool):
     mister_root = Path(args.mister_root)
     main_hdf = Path(args.main_hdf)
@@ -593,7 +622,9 @@ def package_mister(args, output_dir, archive_tool):
     require_file(main_hdf, "Main AmigaVision HDF")
     require_dir(listings_dir, "Generated listings directory")
 
-    output_path = output_dir / f"AmigaVision-MiSTer-{args.date_stamp}.7z"
+    output_path = output_dir / (f"AmigaVision-MiSTer-{args.date_stamp}" + ("" if skip_archive(args) else ".7z"))
+    if skip_archive(args):
+        require_new_output(output_path)
     staging_started = time.monotonic()
     with make_stage_dir(output_dir, prefix="amigavision-mister-", dry_run=args.dry_run) as tmp_dir:
         stage_root = Path(tmp_dir)
@@ -615,7 +646,9 @@ def package_mister(args, output_dir, archive_tool):
         log_step("Injecting generated listings into MiSTer package")
         replace_path(listings_dir, stage_root / "games" / "Amiga" / "listings")
         log_step(f"Timing: MiSTer staging: {time.monotonic() - staging_started:.1f}s")
-        if shared is None:
+        if skip_archive(args):
+            keep_release_directory(stage_root, output_path, args.dry_run)
+        elif shared is None:
             archive_7z(output_path, stage_root, archive_tool, dry_run=args.dry_run)
         else:
             shared.archive(output_path, stage_root, "games/Amiga/AmigaVision.hdf")
@@ -623,7 +656,7 @@ def package_mister(args, output_dir, archive_tool):
 
 
 def package_cd32_mister(args, output_dir, cd32_release_path):
-    output_path = output_dir / f"!AmigaVision-CD32-MiSTer-{args.date_stamp}.zip"
+    output_path = output_dir / (f"!AmigaVision-CD32-MiSTer-{args.date_stamp}" + ("" if skip_archive(args) else ".zip"))
     if Path(cd32_release_path) == output_path:
         log_step(f"Using prebuilt CD32 release archive {output_path}")
         return output_path
@@ -632,7 +665,11 @@ def package_cd32_mister(args, output_dir, cd32_release_path):
         echo(f"[dry-run] Would copy {cd32_release_path} -> {output_path}")
     else:
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        clone_or_copy_file(cd32_release_path, output_path)
+        if skip_archive(args):
+            require_new_output(output_path)
+            clone_or_copy_tree(cd32_release_path, output_path)
+        else:
+            clone_or_copy_file(cd32_release_path, output_path)
     return output_path
 
 
@@ -670,7 +707,7 @@ def package_emulators(args, output_dir, archive_tool):
         require_file(guide, "Installation guide")
     require_file(emulator_root / "Copperline/AmigaVision.toml", "Copperline configuration")
     require_file(emulator_root / "Copperline/INSTALL.txt", "Copperline installation instructions")
-    skip_archive = args.skip_emulator_archive
+    skip_archive = bool(getattr(args, "skip_archive", False) or args.skip_emulator_archive)
     output_path = output_dir / (f"AmigaVision-Emulators-{args.date_stamp}" + ("" if skip_archive else ".7z"))
     if skip_archive and output_path.exists():
         raise FileExistsError(f"Emulator output already exists: {output_path}. Choose another output directory or release date.")
@@ -740,7 +777,9 @@ def package_mini(args, output_dir, archive_tool):
     if mini_hdf.stat().st_size > FAT32_MAX_FILE_BYTES:
         raise ValueError(f"Mini AmigaVision HDF exceeds the FAT32 file limit of {FAT32_MAX_FILE_BYTES} bytes")
 
-    output_path = output_dir / f"AmigaVision-Mini-{args.date_stamp}.7z"
+    output_path = output_dir / (f"AmigaVision-Mini-{args.date_stamp}" + ("" if skip_archive(args) else ".7z"))
+    if skip_archive(args):
+        require_new_output(output_path)
     with make_stage_dir(output_dir, prefix="amigavision-mini-", dry_run=args.dry_run) as tmp_dir:
         stage_root = Path(tmp_dir)
         log_step(f"Staging Mini payload from canonical Mini content in {mini_root}")
@@ -765,7 +804,10 @@ def package_mini(args, output_dir, archive_tool):
             replace_path(readme_markdown, readme_text)
             if not args.dry_run and readme_markdown.exists():
                 readme_markdown.unlink()
-        archive_7z(output_path, stage_root, archive_tool, dry_run=args.dry_run)
+        if skip_archive(args):
+            keep_release_directory(stage_root, output_path, args.dry_run)
+        else:
+            archive_7z(output_path, stage_root, archive_tool, dry_run=args.dry_run)
     return output_path
 
 
@@ -777,7 +819,10 @@ def package_rpi(args, output_dir, xz_tool):
 
     raw_output = output_dir / f"AmigaVision-RPi-{args.date_stamp}.img"
     compressed_output = output_dir / f"AmigaVision-RPi-{args.date_stamp}.img.xz"
+    if skip_archive(args):
+        require_new_output(raw_output)
     log_step("Building Raspberry Pi image from configured RePlayOS base image")
+    keep_raw = False
     try:
         run_command(
             [
@@ -790,6 +835,10 @@ def package_rpi(args, output_dir, xz_tool):
             dry_run=args.dry_run,
             env=None if args.dry_run else compression_environment(compressed_output),
         )
+        if skip_archive(args):
+            keep_raw = True
+            log_step(f"Keeping uncompressed Raspberry Pi image: {raw_output}")
+            return raw_output
         seed = getattr(args, "_xz_seeds", {}).get(False)
         reused = False
         if seed and not args.dry_run:
@@ -810,7 +859,7 @@ def package_rpi(args, output_dir, xz_tool):
                 log_step("RPi: no current-run xz seed; using ordinary compression")
             compress_xz(raw_output, compressed_output, xz_tool, dry_run=args.dry_run, preset=1)
     finally:
-        if not args.dry_run and raw_output.exists():
+        if not keep_raw and not args.dry_run and raw_output.exists():
             log_step(f"Removing intermediate image {raw_output.name}")
             raw_output.unlink()
     return compressed_output
@@ -826,6 +875,13 @@ def package_amiga(args, output_dir, xz_tool, ecs=None):
 
     variant = "Amiga-ECS" if ecs else "Amiga"
     output_path = output_dir / f"AmigaVision-{variant}-{args.date_stamp}.img.xz"
+    if skip_archive(args):
+        output_path = output_path.with_suffix("")
+        require_new_output(output_path)
+        log_step(f"Keeping uncompressed Amiga image: {output_path}")
+        if not args.dry_run:
+            clone_or_copy_file(main_hdf, output_path)
+        return output_path
     log_step(f"Compressing {main_hdf.name} for real Amiga hardware")
     preset = getattr(args, "amiga_xz_preset", XZ_PRESET)
     manifest_dir = getattr(args, "_xz_manifest_dir", None)
@@ -847,7 +903,9 @@ def package_pistorm(args, output_dir, ecs=False):
         raise ValueError("--ecs-hdf is required for PiStorm ECS")
     require_file(Path(hdf), "PiStorm source HDF")
     variant = "PiStormECS" if ecs else "PiStormAGA"
-    output = output_dir / f"AmigaVision-{variant}-{args.date_stamp}.img.xz"
+    output = output_dir / (f"AmigaVision-{variant}-{args.date_stamp}.img" + ("" if skip_archive(args) else ".xz"))
+    if skip_archive(args):
+        require_new_output(output)
     command = [
         sys.executable, str(Path(__file__).with_name("pistorm_image.py")),
         "--model", "pistorm" if ecs else "pistorm32lite",
@@ -857,6 +915,8 @@ def package_pistorm(args, output_dir, ecs=False):
         "--cache", str(getattr(args, "_pistorm_cache", output_dir / ".build/cache/pistorm")),
         "--skip-checksums",
     ]
+    if skip_archive(args):
+        command.append("--skip-archive")
     seed = getattr(args, "_xz_seeds", {}).get(bool(ecs))
     if seed:
         command.extend(["--reuse-seed", str(seed[0]), "--reuse-manifest", str(seed[1])])
@@ -871,6 +931,7 @@ def main():
     args = parse_args()
     if args.package == "all":
         args.skip_emulator_archive = False
+        args.skip_archive = False
     output_dir = Path(normalize_path(args.output_dir)).resolve()
     try:
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -881,11 +942,11 @@ def main():
     packages = selected_packages(args)
 
     archive_tool = None
-    if any(package in {"mister", "mini"} or
+    if not skip_archive(args) and any(package in {"mister", "mini"} or
            (package == "emulators" and not args.skip_emulator_archive) for package in packages):
         archive_tool = find_archive_tool(args.archive_tool)
     xz_tool = None
-    if any(package in {"pi", "amiga", "amiga-ecs", "pistorm-aga", "pistorm-ecs"} for package in packages):
+    if not skip_archive(args) and any(package in {"pi", "amiga", "amiga-ecs", "pistorm-aga", "pistorm-ecs"} for package in packages):
         xz_tool = find_xz_tool()
 
     log_step(f"Writing artifacts to {output_dir}")
@@ -925,7 +986,7 @@ def main():
                     if cd32_release_state["artifact"] is None:
                         try:
                             if "cd32-mister" in packages:
-                                cd32_output_path = platform_dir / f"!AmigaVision-CD32-MiSTer-{args.date_stamp}.zip"
+                                cd32_output_path = platform_dir / (f"!AmigaVision-CD32-MiSTer-{args.date_stamp}" + ("" if skip_archive(args) else ".zip"))
                             else:
                                 cd32_release_state["temp_dir"] = make_stage_dir(
                                     platform_dir,
@@ -953,11 +1014,12 @@ def main():
                     created.append(package_pistorm(args, platform_dir, ecs=package == "pistorm-ecs"))
                 else:
                     raise AssertionError(f"Unhandled package type: {package}")
-                unpacked_emulators = package == "emulators" and args.skip_emulator_archive
-                if not unpacked_emulators:
+                unpacked = skip_archive(args) or (package == "emulators" and args.skip_emulator_archive)
+                directory_output = unpacked and package in {"mister", "mini", "emulators", "cd32-mister"}
+                if not unpacked:
                     list_archive_contents(created[-1], archive_tool=archive_tool, xz_tool=xz_tool, dry_run=args.dry_run)
-                if unpacked_emulators:
-                    log_step("Uncompressed emulator folders ready; archive checksums skipped")
+                if directory_output:
+                    log_step("Uncompressed release folders ready; archive checksums skipped")
                 elif args.dry_run:
                     log_step(f"[dry-run] Would write SHA-256 and MD5 checksums for {created[-1].name}")
                 else:

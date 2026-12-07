@@ -31,7 +31,7 @@ The normal end-to-end release process is:
 4. `make distros`
    Prompt once for the release version (default: today's date) and output directory, then package the supported platform releases without further prompts. Mini is included in the full distro run. Reuse existing main, ECS, and Mini images from their configured locations, or from a previous distro run's `.build/images` directory. Build each missing image automatically using `image`, `ecs-image`, or `mini-image` in the configured AVS locations. Existing images are reused regardless of age; run those targets explicitly when you want fresh images. Press Enter at either prompt to keep its default. The selected directory holds finished packages and a temporary `.build` subdirectory for listings, packaging caches, and working files. This packaging workspace is removed when the run exits, including on failure; configured image-build workspaces and reusable caches follow their normal per-target retention settings.
 
-Full distro runs always create the emulator 7z archive. The optional archive choice and `EMULATORS_ARCHIVE` setting apply only to standalone `make emulators` runs. Noninteractive runs use `DISTRO_DATE` and `DISTRO_OUT` directly.
+Full distro runs create compressed releases without asking about compression. Standalone distro targets ask whether to create the compressed version (default: no); declining keeps the release folder or raw `.img`. Noninteractive standalone runs default to uncompressed output. Noninteractive runs use `DISTRO_DATE` and `DISTRO_OUT` directly.
 
 Full distro runs also build PiStorm AGA (PiStorm32 Lite, from the main HDF) and PiStorm ECS (classic PiStorm, from the ECS HDF). Both use `PISTORM_ROM` and `AMIBERRYBIN` and write dated `.img.xz` files to the selected output directory. Full runs share downloads and the compiled converter in a temporary run-local cache.
 
@@ -128,16 +128,74 @@ The `ntsc` field in `data/db/titles.csv` controls the title's video mode and pix
 
 | Value | Mode | Pixel proportions |
 |---|---|---|
-| `0` or blank | PAL, 50Hz | 16:15 at 4×; square pixels at 5× |
-| `1` | NTSC, 60Hz | 5:6 at 5×, using the `avs-vadjust` `NTSC` correction |
-| `2` | PAL60, 60Hz | Standard crop without `NTSC`; 16:15 at 4×, square pixels at 5× |
-| `3` | NTSC50, 50Hz | PAL timing with 5:6 at 5×, using the `avs-vadjust` `NTSC` correction |
+| `0` or blank | PAL, 50Hz | Square lowres pixels at 4× and 5× |
+| `1` | NTSC, 60Hz | 4:5 at 5×, using the `avs-vadjust` `NTSC` correction |
+| `2` | PAL60, 60Hz | Explicit square 5× crop without `NTSC` |
+| `3` | NTSC50, 50Hz | PAL timing with 4:5 at 5×, using the `avs-vadjust` `NTSC` correction |
 
 Both `1` and `2` select NTSC timing in generated launch scripts. NTSC and NTSC50 always use 5× with the NTSC pixel-aspect correction, regardless of the `scale` field. The launcher metadata distinguishes NTSC from PAL60. The MiSTer Overscale toggle and Force PAL/NTSC options continue to override the generated crop or timing as before.
 
-For NTSC50, set the spreadsheet's `ntsc` field to `3`. This suits titles that need PAL speed with tall pixels, such as some Atari ST and DOS ports. The scale is fixed at 5×, including when the spreadsheet specifies `6`. Vertical shifting uses the PAL ranges (−11…59 at 5×). No new MiSTer timing or `avs-vadjust` binary is needed: the generated script combines PAL timing with `avs-vadjust s=5 NTSC`.
+For NTSC50, set the spreadsheet's `ntsc` field to `3`. This suits titles that need PAL speed with tall pixels, such as some Atari ST and DOS ports. The scale is fixed at 5×, including when the spreadsheet specifies `6`. Vertical shifting uses the PAL ranges (−11…59 at 5×). The generated script combines PAL timing with `avs-vadjust s=5 NTSC`; use the rebuilt command and capture defaults described below.
 
 The field was migrated from the previous numbering: old `4` becomes `1`, old PAL60 `1` becomes `2`, and old World/standard NTSC `2`/`3` are consolidated into NTSC `1`. The new `3` value means NTSC50 only in the current numbering. Use `0`, `1`, `2`, or `3` for new entries.
+
+### MiSTer capture defaults
+
+The shipped `Amiga_vadjust.dat` files and the no-argument `avs-vadjust` reset
+use the checkerboard-verified profile, including the 12-pixel standard-mode
+left shift. Keep the Amiga core on custom
+aspect **40:27**, set **`vscale_mode=1`**, and use 1080p output. No per-resolution
+INI overrides are required. A recommended section is in
+[`configs/MiSTer-Amiga.ini`](../configs/MiSTer-Amiga.ini); merge it into an existing
+section rather than replacing the user's INI.
+
+| Mode | Capture reported in testing | Picture pixel scaling | Pixel aspect |
+|---|---|---|---|
+| PAL lowres / hires, progressive | 1600×270 capture samples | 4×4 / 2×4 | 1:1 lowres-equivalent |
+| NTSC lowres / hires, progressive | 1600×216 capture samples | 4×5 / 2×5 | 4:5 lowres-equivalent |
+| PAL hires interlaced | 1600×540 capture samples | 2×2 | 1:1 |
+| NTSC hires interlaced | 1280×432 capture samples | 2×2 | 1:1 |
+| DBLPAL No Flicker | 800×551 nominal capture envelope | Full-height capture; hardware verification pending | — |
+| DBLNTSC No Flicker | 640×455 nominal capture envelope | Hardware-verified checkerboard | 1:1 picture pixels |
+
+Standard hires uses two capture samples per picture pixel; DBL uses one.
+Both DBL modes use top 0/end −1 to retain the full available overscan and
+launcher footer. Their 455-line NTSC and 551-line PAL envelopes are
+register-derived; verify actual capture dimensions on MiSTer. DBLNTSC’s
+checkerboard has been hardware-verified; DBLPAL’s full-height scaling has not.
+Viewport dimensions include margins, not just the Workbench picture. At 2×,
+NTSC 400- and 420-line pictures occupy 800 and 840 output lines respectively.
+Raw saved timing keys can imply one more row than the scaler reports; do not
+change a timing key based on the scaler's height. NTSC lowres/superhires
+interlaced retain their original crop widths; the square interlaced change
+was verified for hires only.
+
+Amiga Overscan/ScreenMode preferences remain user-controlled and are not
+installed or modified by this change. The default capture positions preserve
+the tested grid; those preferences can still affect visible centering.
+
+Explicit game profiles retain `S`, `V`, `H`, `NTSC` and the upstream `JS` alias.
+PAL 4× uses the new 1600-wide capture; PAL 5× and PAL60 retain 1280-wide framing
+for square 5× lowres pixels. NTSC/NTSC50 correction uses 1600-wide framing for
+4×5 lowres pixels. The optional 6× profile remains supported but is not a new
+checkerboard-verified default. Interlaced crops remain on the confirmed
+default geometry, independent of progressive game scale. Game shifts move
+both capture boundaries together. Standard PAL/NTSC records include the
+hardware-tested 12-output-pixel left shift; DBL positioning is unchanged.
+Existing per-game `H` values remain additive and the CSV is unchanged.
+The two Arkanoid entries with `H=36` require manual edge/capture-width checks
+on the wider grid; they are not silently clamped or retuned.
+Every generated profile includes the fixed
+DBL records, so game launches and resets cannot erase them.
+
+Regenerate the four shipped tables with `build/make_vadjust.py -o FILE`.
+The checked-in `configs/Layers/Base/DH0/C/avs-vadjust` binary implements the
+same defaults and game-profile calculations. Source/rebuild tooling is handled
+separately. Check the generator and shipped tables with:
+
+```sh
+python -m unittest discover -s build -p test_vadjust.py
+```
 
 ## Screenshot artwork
 
@@ -169,6 +227,8 @@ Standard artwork remains 320×128, prepared at 320×256 before half-height
 resampling.
 
 ## Other Useful Targets
+
+Standalone packaging targets ask whether to create the compressed version. `make distros` skips this question and compresses every release. Use `DISTRO_ARCHIVE=0` or `DISTRO_ARCHIVE=1` to choose without the prompt.
 
 If you only need a specific packaged output instead of the full release set, use:
 
