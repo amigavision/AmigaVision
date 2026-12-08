@@ -1,7 +1,11 @@
 # AmigaVision Windows setup
 
 A small Inno Setup 6 installer for an **existing Windows Amiberry, Copperline
-or WinUAE installation**. The emulator list shows all three with download links.
+or WinUAE installation**. The emulator list currently shows Amiberry and Copperline
+with download links. WinUAE is temporarily hidden while its setup is repaired;
+its installation code and explicit `/EMULATOR=WinUAE` support remain available.
+Uncomment its `AddEmulatorChoice` call in `AmigaVision.iss` to restore the row;
+keyboard navigation automatically includes it again.
 The setup does not download or install emulators.
 
 ## Build and distribute
@@ -53,7 +57,7 @@ A missing or invalid binary stops packaging with instructions.
 
 ## User flow
 
-1. Install Amiberry or WinUAE separately and close the emulator.
+1. Install Amiberry or Copperline separately and close the emulator.
 2. Extract the emulator package and run its Windows installer.
 3. Choose the emulator. Setup finds the selected emulator automatically.
    If it cannot find it, install it or choose its installation folder.

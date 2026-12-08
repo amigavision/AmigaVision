@@ -533,7 +533,8 @@ var
 begin
   Result := -1;
   for I := 0 to 2 do
-    if WizardForm.ActiveControl = EmulatorFrames[I] then begin
+    if (EmulatorFrames[I] <> nil) and
+       (WizardForm.ActiveControl = EmulatorFrames[I]) then begin
       Result := I;
       exit;
     end;
@@ -541,17 +542,19 @@ end;
 
 procedure EmulatorSelectionKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 var
-  Index: Integer;
+  Index, ChoiceCount: Integer;
 begin
   if (TargetPage = nil) or (WizardForm.CurPageID <> TargetPage.ID) then exit;
+  ChoiceCount := 2;
+  if EmulatorFrames[2] <> nil then ChoiceCount := 3;
   Index := FocusedEmulatorRow;
-  if (Key >= 49) and (Key <= 51) then Index := Key - 49
+  if (Key >= 49) and (Key < 49 + ChoiceCount) then Index := Key - 49
   else if Index >= 0 then begin
     case Key of
-      37, 38: Index := (Index + 2) mod 3;
-      39, 40: Index := (Index + 1) mod 3;
+      37, 38: Index := (Index + ChoiceCount - 1) mod ChoiceCount;
+      39, 40: Index := (Index + 1) mod ChoiceCount;
       36: Index := 0;
-      35: Index := 2;
+      35: Index := ChoiceCount - 1;
       32: ;
     else exit;
     end;
@@ -851,7 +854,9 @@ begin
     'Select which emulator to use. Use its download link if you need to install it first, and then come back here to complete the process.');
   AddEmulatorChoice(0, 'Amiberry', True);
   AddEmulatorChoice(1, 'Copperline', True);
-  AddEmulatorChoice(2, 'WinUAE', True);
+  // Temporarily hidden: the WinUAE setup is broken. Keep its installation
+  // code and command-line support so it can be repaired and re-enabled.
+  // AddEmulatorChoice(2, 'WinUAE', True);
   Log(Format('Emulator selection layout: rows=%d, available=%d', [EmulatorChoiceTop, TargetPage.SurfaceHeight]));
   SelectEmulator(0);
   if CompareText(ExpandConstant('{param:EMULATOR|Amiberry}'), 'Copperline') = 0 then
