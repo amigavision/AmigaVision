@@ -12,7 +12,7 @@ from pathlib import Path
 from sqlite3 import Connection
 from time import perf_counter
 
-from avs_artwork import is_nsfw, install_nsfw_thumbnail, validate_hires_artwork
+from avs_artwork import is_nsfw, install_nsfw_thumbnail, validate_hires_artwork, nsfw_artwork_plan, select_title_artwork
 from avs_migration import rename_reference
 
 import avs_compositor as compositor
@@ -227,7 +227,7 @@ def get_extra_image_paths(entry_id: str) -> list[tuple[Path, str]]:
     if qr_image.is_file():
         extra.append((qr_image, "-QR.iff"))
 
-    return extra
+    return select_title_artwork(extra)
 
 # -----------------------------------------------------------------------------
 # create entries from dictionary/tree
@@ -1112,6 +1112,8 @@ def make_hires_artwork(avs_path, hires_path, collection):
     copied = 0
     for source in Path(avs_path).rglob("*.iff"):
         relpath = source.relative_to(avs_path)
+        if relpath.parts[0] == 'NSFW':
+            continue
         if str(relpath) in title_images or source.name.startswith("skin-") or source.stem.lower().endswith(("-qr", "-qr2")):
             continue
         override = Path(util.path("data", "img_highres")) / relpath
@@ -1187,6 +1189,13 @@ def make_hires_tree(avs_path, hires_path, collection):
     ignore_empty = shutil.ignore_patterns("skin-empty*.iff")
     util.copytree(avs_path, hires_path, ignore=ignore_empty)
     make_hires_artwork(avs_path, hires_path, collection)
+    saved = Path(hires_path) / 'NSFW'
+    if saved.is_dir():
+        for image in saved.glob('*.iff'):
+            image.unlink()
+        for name, source in nsfw_artwork_plan(collection, 'hires').items():
+            shutil.copyfile(source, saved / name)
+        shutil.copyfile('data/img_highres/NSFW.iff', saved / 'Placeholder.iff')
     util.copytree(util.path("data", "avs-highres"), hires_path)
     if Path("data/avs-highres/About-QR2.iff").is_file():
         for artwork in Path(hires_path).glob("*.iff"):
@@ -1212,12 +1221,13 @@ def make_hires_tree(avs_path, hires_path, collection):
             install_nsfw_thumbnail(base, "hires")
             continue
         found = False
-        for key, suffix in [(entry_id, ".iff"), (entry_id + "-qr", "-QR.iff")] + [
-            (entry_id + f"-{i}", f"-{i}.iff") for i in range(1, 10)
-        ]:
-            if key in images:
-                shutil.copyfile(images[key], str(base) + suffix)
-                found = found or suffix != "-QR.iff"
+        candidates = [(images[key], suffix) for key, suffix in
+                      [(entry_id, ".iff"), (entry_id + "-qr", "-QR.iff")] + [
+                          (entry_id + f"-{i}", f"-{i}.iff") for i in range(1, 10)]
+                      if key in images]
+        for source, suffix in select_title_artwork(candidates):
+            shutil.copyfile(source, str(base) + suffix)
+            found = found or suffix != "-QR.iff"
         if found and not Path(str(base) + ".iff").is_file():
             for index in [3, 2, 1, 4, 5, 6, 7, 8, 9]:
                 slide = Path(str(base) + f"-{index}.iff")

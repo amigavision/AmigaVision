@@ -631,11 +631,13 @@ def package_mister(args, output_dir, archive_tool):
         template_root = Path(__file__).resolve().parent.parent / "content/distro_mister"
         shared = getattr(args, "_shared_7z", None)
         excluded_files = shared.sources if shared else ()
+        # Filters are installed directly; omit the obsolete standalone bundle.
+        excluded_names = {"MiSTer filters.zip"}
         log_step(f"Staging MiSTer templates from {template_root}")
-        copy_tree_contents(template_root, stage_root, excluded_files=excluded_files)
+        copy_tree_contents(template_root, stage_root, excluded_names=excluded_names, excluded_files=excluded_files)
         if mister_root.resolve() != template_root.resolve():
             log_step(f"Overlaying canonical MiSTer content from {mister_root}")
-            copy_tree_contents(mister_root, stage_root, excluded_files=excluded_files)
+            copy_tree_contents(mister_root, stage_root, excluded_names=excluded_names, excluded_files=excluded_files)
         log_step("Injecting built AmigaVision.hdf into MiSTer package")
         shared = getattr(args, "_shared_7z", None)
         if shared is None:

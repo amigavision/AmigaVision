@@ -70,7 +70,7 @@ import avs_paths as paths
 import avs_util as util
 from avs_fs import build_pfs, calculate_pfs_partitions, extract_base_image, convert_filename_uae2a, get_base_hdf_cache_dir
 from avs_make import count_tree_entries, make_autoentries, make_runscripts, make_tree, reset_warning_state, update_progress, warn_missing_archive
-from avs_nsfw import make_nsfw_option
+from avs_nsfw import make_nsfw_option, write_screenshot_scripts
 from avs_make import report_missing_launcher_images, directory_cache_entries, prepare_menu_ordering
 from avs_query import audit_missing_archive_entries, entry_is_notwhdl, get_amiga_whd_dir, get_archive_path, get_entry, get_missing_archive_entry, get_preferred_entry, get_whd_dir, sanitize_entry
 from avs_strings import strings
@@ -1983,6 +1983,8 @@ def main():
                 build_or_reuse_hires_launcher(amiga_avs_path, util.path(amiga_data_path, "AVS"), collection, workspace_state, append_delta, source_trees=hires_source_trees, single_image=args.single_image_hires)
                 if args.single_image_hires:
                     util.rm_path(amiga_avs_path)
+
+        write_screenshot_scripts(amiga_data_path, collection)
 
         # build PFS container
         if not args.only_avs_tree:

@@ -5,7 +5,7 @@ import struct
 from collections import defaultdict
 from pathlib import Path
 
-from avs_artwork import is_nsfw, install_nsfw_thumbnail
+from avs_artwork import is_nsfw, install_nsfw_thumbnail, nsfw_artwork_plan, select_title_artwork
 
 
 def make_sanitizer(sanitize):
@@ -249,6 +249,8 @@ def install_launcher(avs_path, collection, image_root='data/img_ecs', launcher_r
                     for suffix in ['.iff','-QR.iff']+[f'-{i}.iff' for i in range(1,10)]}
     for image in list(root.rglob('*.iff')):
         rel = image.relative_to(root)
+        if rel.parts[0] == 'NSFW':
+            continue
         if (str(rel) in title_images or image.name.startswith('skin-')
                 or image.name in {'AmigaVisionBG.iff', 'AmigaVisionEmpty.iff',
                                   'Background-15kHz.iff', 'Background-31kHz.iff'}
@@ -273,6 +275,12 @@ def install_launcher(avs_path, collection, image_root='data/img_ecs', launcher_r
         if available and not destination.is_file():
             preferred = destination.with_name(destination.stem+'-3.iff')
             shutil.copyfile(preferred if preferred.is_file() else available[0], destination)
+    if (root/'NSFW').is_dir():
+        for image in (root/'NSFW').glob('*.iff'):
+            image.unlink()
+        for name, source in nsfw_artwork_plan(collection, 'ecs').items():
+            shutil.copyfile(source, root/'NSFW'/name)
+        shutil.copyfile(static/'NSFW.iff', root/'NSFW/Placeholder.iff')
     fallback_artwork = []
     missing = []
     for relpath, entry_id in collection.image_entries.items():
@@ -287,14 +295,17 @@ def install_launcher(avs_path, collection, image_root='data/img_ecs', launcher_r
             install_nsfw_thumbnail(base, "ecs")
             continue
         found = False
+        candidates = []
         for key, suffix in [(artwork_id,'.iff'), (artwork_id+'-qr','-QR.iff')]+[
                 (artwork_id+f'-{i}',f'-{i}.iff') for i in range(1,10)]:
             relative = Path(key+'.iff')
             if not (static/relative).is_file():
                 relative = Path('qr')/relative
             if (static/relative).is_file():
-                copy(relative, Path(str(base)+suffix))
-                found = found or suffix != '-QR.iff'
+                candidates.append((relative, suffix))
+        for relative, suffix in select_title_artwork(candidates):
+            copy(relative, Path(str(base)+suffix))
+            found = found or suffix != '-QR.iff'
         if found and not Path(str(base)+'.iff').is_file():
             for index in [3,2,1,4,5,6,7,8,9]:
                 slide = Path(str(base)+f'-{index}.iff')

@@ -8,7 +8,7 @@ import re
 import shutil
 import stat
 
-from avs_artwork import is_nsfw
+from avs_artwork import is_nsfw, nsfw_artwork_plan, select_title_artwork
 
 SUFFIXES = ['.iff', '-QR.iff'] + [f'-{i}.iff' for i in range(1, 10)]
 
@@ -37,6 +37,8 @@ def file_plan(medium, collection, single_image=False):
                 continue
             source = Path(directory) / name
             key = (relative / name).as_posix()
+            if relative.parts and relative.parts[0] == 'NSFW' and source.suffix == '.iff':
+                continue
             if (source.suffix == '.iff' and key not in title_images
                     and not name.startswith('skin-') and not source.stem.lower().endswith('-qr')):
                 source = artwork / key
@@ -91,17 +93,30 @@ def file_plan(medium, collection, single_image=False):
                 plan[name + '-QR.iff'] = images[entry_id + '-qr']
             continue
         is_game_or_demo = entry.get('category', '').lower() in {'game', 'demo'}
-        for key, suffix in [(entry_id, '.iff'), (entry_id + '-qr', '-QR.iff')] + [
-                (entry_id + f'-{i}', f'-{i}.iff') for i in range(1, 10)]:
-            if suffix == '.iff' and is_game_or_demo:
-                continue
-            if key in images:
-                plan[name + suffix] = images[key]
+        candidates = [(images[key], suffix) for key, suffix in
+                      [(entry_id, '.iff'), (entry_id + '-qr', '-QR.iff')] + [
+                          (entry_id + f'-{i}', f'-{i}.iff') for i in range(1, 10)]
+                      if key in images and not (suffix == '.iff' and is_game_or_demo)]
+        for source, suffix in select_title_artwork(candidates):
+            plan[name + suffix] = source
         if not is_game_or_demo and name + '.iff' not in plan:
             for index in [3, 2, 1, 4, 5, 6, 7, 8, 9]:
                 if name + f'-{index}.iff' in plan:
                     plan[name + '.iff'] = plan[name + f'-{index}.iff']
                     break
+    originals = nsfw_artwork_plan(collection, 'hires')
+    if single_image:
+        selected = {}
+        for entry_id in set(collection.image_entries.values()):
+            for suffix in [f'-{i}.iff' for i in [3, 2, 4, 5, 1, 6, 7, 8, 9]] + ['.iff']:
+                if entry_id + suffix in originals:
+                    selected[entry_id + '-3.iff'] = originals[entry_id + suffix]
+                    selected[entry_id + '.iff'] = originals[entry_id + suffix]
+                    break
+        originals = selected
+    for name, source in originals.items():
+        plan['NSFW/' + name] = source
+    plan['NSFW/Placeholder.iff'] = artwork / 'NSFW.iff'
     return plan, directories
 
 

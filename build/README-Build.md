@@ -560,3 +560,12 @@ packaging reject HDF files exceeding FAT32's 4,294,967,295-byte file limit.
 Launcher BGM is disabled by default. Full Mini builds verify that the standalone
 root Music module exists after waiting for PFS delayed writes, before accepting the image.
 Recheck the finished image after changing shared curated lists or artwork.
+
+
+Title galleries include up to **four screenshots per entry** by default, using
+existing slots from `-3` onward in numeric order. Base thumbnails, box art (`-1`),
+title screens (`-2`), and QR images do not count toward this limit. The same rule
+applies to medium-resolution, AGA, ECS, and saved NSFW restoration artwork;
+Mini's single-image mode still uses one screenshot. Additional source images
+remain in the repository and are omitted only from generated launcher trees.
+The default is `DEFAULT_SCREENSHOT_LIMIT` in `build/avs_artwork.py`.

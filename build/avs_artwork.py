@@ -5,6 +5,24 @@ import shutil
 import struct
 
 HIRES_THUMBNAIL_SIZE = (404, 280)
+DEFAULT_SCREENSHOT_LIMIT = 4
+
+
+def select_title_artwork(images, limit=DEFAULT_SCREENSHOT_LIMIT):
+    """Keep the first N existing screenshot slots; retain base, box, title and QR art.
+
+    Sources are never removed. Slots 1 and 2 are box art and title screens;
+    slots 3 onward count toward the limit, even when the numbering has gaps.
+    Each item is (source, destination suffix).
+    """
+    images = list(images)
+    slots = {int(match[1]) for _, suffix in images
+             if (match := re.fullmatch(r'-(\d+)\.iff', suffix, re.I)) and int(match[1]) >= 3}
+    keep = set(sorted(slots)[:limit])
+    return [(source, suffix) for source, suffix in images
+            if not (match := re.fullmatch(r'-(\d+)\.iff', suffix, re.I))
+            or int(match[1]) < 3 or int(match[1]) in keep]
+
 
 
 def validate_hires_thumbnail_size(size, source):
@@ -44,3 +62,36 @@ def install_nsfw_thumbnail(base, profile):
         if re.fullmatch(re.escape(base.name) + r'(?:-\d+|-qr)?\.iff', path.name, re.I):
             path.unlink()
     shutil.copyfile(source, str(base) + '.iff')
+
+
+def nsfw_artwork_plan(collection, profile):
+    """Original screenshots, keyed by stable title ID, for the runtime toggle."""
+    root = Path({'medium': 'data/img', 'hires': 'data/img_highres', 'ecs': 'data/img_ecs'}[profile])
+    plan = {}
+    placeholder = (root / 'NSFW.iff').read_bytes()
+    for entry_id in set(collection.image_entries.values()):
+        entry = collection.by_id.get(entry_id, {})
+        if not is_nsfw(entry):
+            continue
+        artwork_id = entry_id
+        if profile == 'ecs' and not any((root / (entry_id + suffix)).is_file()
+                                        for suffix in ['.iff'] + [f'-{i}.iff' for i in range(1, 10)]):
+            artwork_id = entry.get('_ecs_family', entry_id)
+        originals = []
+        for suffix in ['.iff'] + [f'-{i}.iff' for i in range(1, 10)]:
+            source = root / (artwork_id + suffix)
+            if source.is_file() and source.read_bytes() != placeholder:
+                originals.append((source, suffix))
+        for source, suffix in select_title_artwork(originals):
+            plan[entry_id + suffix] = source
+        qr = root / 'qr' / (artwork_id + '-qr.iff')
+        if not qr.is_file():
+            qr = root / (artwork_id + '-qr.iff')
+        if qr.is_file():
+            plan[entry_id + '-QR.iff'] = qr
+        if entry_id + '.iff' not in plan:
+            for i in [3, 2, 1, 4, 5, 6, 7, 8, 9]:
+                if entry_id + f'-{i}.iff' in plan:
+                    plan[entry_id + '.iff'] = plan[entry_id + f'-{i}.iff']
+                    break
+    return plan
