@@ -6,6 +6,19 @@ import struct
 
 HIRES_THUMBNAIL_SIZE = (404, 280)
 DEFAULT_SCREENSHOT_LIMIT = 4
+HIRES_BACKGROUNDS = ('AmigaVisionBG.iff', 'Background-15kHz.iff',
+                    'Background-31kHz.iff')
+
+
+def validate_hires_backgrounds(root):
+    """Static background pixels must use the 16 pens locked against title fades."""
+    from repair_hires_palettes import read_chunks, decode
+    for name in HIRES_BACKGROUNDS:
+        path = Path(root) / name
+        image, _ = decode(read_chunks(path))
+        if min(image.tobytes()) < 240:
+            raise ValueError(f"Background {path} uses unlocked palette pens below 240; "
+                             "thumbnail palettes can recolor it")
 
 
 def select_title_artwork(images, limit=DEFAULT_SCREENSHOT_LIMIT):

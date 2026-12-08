@@ -8,7 +8,7 @@ import re
 import shutil
 import stat
 
-from avs_artwork import is_nsfw, nsfw_artwork_plan, select_title_artwork
+from avs_artwork import is_nsfw, nsfw_artwork_plan, select_title_artwork, validate_hires_backgrounds
 
 SUFFIXES = ['.iff', '-QR.iff'] + [f'-{i}.iff' for i in range(1, 10)]
 
@@ -165,6 +165,7 @@ def single_image_config(data):
 
 def sync_hires_tree(medium, destination, collection, manifest_path, single_image=False):
     """Validate outputs as well as inputs; interrupted runs can safely resume."""
+    validate_hires_backgrounds('data/avs-highres')
     destination, manifest_path = Path(destination), Path(manifest_path)
     plan, directories = file_plan(medium, collection, single_image=single_image)
     try:

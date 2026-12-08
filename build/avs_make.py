@@ -1184,6 +1184,8 @@ def report_missing_launcher_images(avs_path, hires_path, collection, medium_file
 
 def make_hires_tree(avs_path, hires_path, collection):
     """Clone the completed launcher and replace its configuration and title images."""
+    from avs_artwork import validate_hires_backgrounds
+    validate_hires_backgrounds("data/avs-highres")
     validate_hires_artwork("data/img_highres")
     util.rm_path(hires_path)
     ignore_empty = shutil.ignore_patterns("skin-empty*.iff")
