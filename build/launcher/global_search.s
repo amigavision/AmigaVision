@@ -8,7 +8,7 @@
  dc.l sync_cursor-PATCH_BASE,serialize_search-PATCH_BASE,reload_guard-PATCH_BASE
  dc.l zoom_actions-PATCH_BASE,zoom_read-PATCH_BASE,zoom_geometry-PATCH_BASE,zoom_draw-PATCH_BASE
  dc.l zoom_state-PATCH_BASE,zoom_plane-PATCH_BASE,zoom_file-PATCH_BASE,zoom_path-PATCH_BASE
- dc.l clear_menu_mask-PATCH_BASE
+ dc.l clear_menu_mask-PATCH_BASE,center_screen-PATCH_BASE
 
 actions:
  movem.l d0-d7/a0-a6,-(sp)
@@ -1432,6 +1432,7 @@ mask_cleared:
  move.l 16(a0),d0
  endif
  bra.w OLD_MASK_READY
+ include "screen_center.s"
  include "qr_zoom.s"
  cnop 0,4
 state: dcb.l 27,0
@@ -1444,5 +1445,5 @@ page_path: dc.b 'RAM:AVSSearch/',0
 empty_slot: dc.b 'QAVS:',9,10,0
 output_path: dc.b 'RAM:AVSSearch/.dir',0
  cnop 0,4
- dc.b 'AVSSRC24'
+ dc.b 'AVSSRC26'
  dc.l PATCH_BASE

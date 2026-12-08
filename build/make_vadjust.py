@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Minimig capture records for 1080p,40:27,vscale_mode=1.
+"""Generate Minimig capture records for 1080p,40:27,vscale_mode=2.
 
 Default records reproduce the hardware-verified checkerboard profile.
 Explicit game profiles retain square PAL5x/PAL60 and optional6x framing;
@@ -44,8 +44,8 @@ modes = [
 
 
 DBL_RECORDS = (
-    (0x021C8310, 145, 1, 0, -1),
-    (0x02228310, 58, 74, 0, -1),
+    (0x021C8310, 145, 1, 12, -12),  # 456 - 12 - 12 = 432
+    (0x02228310, 138, -6, 60, -60),  # Fixed 432-line capture; launcher positions its own screen
 )
 
 

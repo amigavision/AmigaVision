@@ -7,8 +7,8 @@ if NOT exists AVS:Background-15kHz.iff
 endif
 if "$AVSLauncherFrequency" EQ "31"
   execute S:avs-launcher-monitors
-  if NOT exists ENV:AVSDblNTSCLoaded
-    echo "Cannot enable 31kHz: DblNTSC monitor driver could not load."
+  if NOT exists ENV:AVSDblPALLoaded
+    echo "Cannot enable 31kHz: DblPAL monitor driver could not load."
     copy >NIL: AVS:Background-15kHz.iff AVS:AmigaVisionBG.iff
     echo "15" >ENV:AVSLauncherFrequency
     skip DONE
