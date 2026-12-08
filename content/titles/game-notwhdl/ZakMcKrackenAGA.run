@@ -1,0 +1,16 @@
+avs-cd N/ZakMcKrackenAGA
+IF EXISTS WHDSaves:ZakMcKrackenAGA
+  IF NOT EXISTS saves
+    makedir saves
+  ENDIF
+  copy "WHDSaves:ZakMcKrackenAGA/#?" saves ALL CLONE QUIET
+ENDIF
+stack >NIL: 65536
+ZakMcKrackenAGA ENGLISH NOLOG
+avs-cd N/ZakMcKrackenAGA
+IF EXISTS saves
+  IF NOT EXISTS WHDSaves:ZakMcKrackenAGA
+    makedir WHDSaves:ZakMcKrackenAGA
+  ENDIF
+  copy "saves/#?" WHDSaves:ZakMcKrackenAGA ALL CLONE QUIET
+ENDIF
