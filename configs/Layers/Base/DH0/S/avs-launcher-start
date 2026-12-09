@@ -1,0 +1,26 @@
+; Restore the boot preference after WHDSaves: and the launcher profile are assigned.
+; T:AVS.pos is consumed by AVSMenu; later game returns keep their native position.
+assign >NIL: exists Saves:
+if not warn
+  if exists Saves:AVSLauncherStart
+    copy >NIL: Saves:AVSLauncherStart ENV:AVSLauncherStart
+  endif
+endif
+if NOT exists ENV:AVSLauncherStart
+  skip DONE
+endif
+if "$AVSLauncherStart" EQ "favorites"
+  if NOT exists WHDSaves:Favorites
+    makedir WHDSaves:Favorites
+  endif
+  if exists WHDSaves:Favorites
+    ; Native position format: path, navigation depth, scroll offset, selected row.
+    ; Depth 1 allows Back to return to the main menu, including empty Favorites.
+    echo "WHDSaves:Favorites/" >T:AVS.pos
+    echo "1" >>T:AVS.pos
+    echo "0" >>T:AVS.pos
+    echo "0" >>T:AVS.pos
+  endif
+endif
+
+LAB DONE

@@ -569,3 +569,16 @@ applies to medium-resolution, AGA, ECS, and saved NSFW restoration artwork;
 Mini's single-image mode still uses one screenshot. Additional source images
 remain in the repository and are omitted only from generated launcher trees.
 The default is `DEFAULT_SCREENSHOT_LIMIT` in `build/avs_artwork.py`.
+
+### Startup menu
+
+The Options menu offers `Start With       Favorites` and `Start With       Main Menu`.
+The choice takes effect on the next restart; the main menu remains the default.
+`AVSLauncherStart` is stored in ENV:/ENVARC: and, when available, Saves: so
+it survives system-image upgrades. The saves-volume preference takes priority.
+After assigning WHDSaves: and selecting the launcher profile, startup executes
+`S:avs-launcher-start`. Favorites startup creates the directory if needed and
+seeds the native `T:AVS.pos` text format with `WHDSaves:Favorites/`, depth 1,
+scroll offset 0, and selected row 0. The launcher consumes this file normally,
+so Back returns to the main menu and returning from a game retains the current
+menu position. This also supports an empty Favorites list and all launcher profiles.

@@ -1,0 +1,6 @@
+
+     Open Favorites when AmigaVision starts
+
+     You can still return to the main menu
+
+        Takes effect on the next restart

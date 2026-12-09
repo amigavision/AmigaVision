@@ -1,0 +1,6 @@
+
+   Open the main menu when AmigaVision starts
+
+      This is the default startup behavior
+
+        Takes effect on the next restart

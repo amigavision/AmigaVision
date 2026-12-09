@@ -155,6 +155,7 @@ if not warn
         cpr MiSTer:ags_boot T:avs_boot MOVE CLONE SILENT
         pickfile f T:avs_boot q c avs-launch ""[]"
       endif
+      execute S:avs-launcher-start
       AVS:AVS
     endif
   endif

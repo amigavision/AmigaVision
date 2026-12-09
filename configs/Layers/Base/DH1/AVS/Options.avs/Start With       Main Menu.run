@@ -1,0 +1,6 @@
+echo "main" >ENV:AVSLauncherStart
+echo "main" >ENVARC:AVSLauncherStart
+assign >NIL: exists Saves:
+if not warn
+  echo "main" >Saves:AVSLauncherStart
+endif

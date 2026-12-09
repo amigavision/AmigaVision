@@ -1875,6 +1875,11 @@ def main():
         if shared_layer != amiga_avs_path:
             util.rm_path(shared_layer)
 
+        # Options are supplied by layers and regenerated below (including NSFW).
+        # Reused workspace trees still contain the previous layer's files;
+        # merging alone would preserve removed or renamed options indefinitely.
+        util.rm_path(util.path(amiga_avs_path, "Options.avs"))
+
         # copy layers
         with timed_step(timings, "copy layers"):
             print("Adding layers...")
