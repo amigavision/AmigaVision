@@ -2,12 +2,13 @@
   - note: Notable developer and artist gameographies\n\n(All lists in chronological order)
   - image: { ops: { op: "pi", path: "top/gameographies.png" }, size: [320, 128], scale: [1, 1] }
   - By Composer:
+    - image: { op: "pi", path: "list/by-composer-collage.png" }
     - rank: 1
     - note: Games with music composed or arranged by these artists for the Amiga\n\n(Not necessarily complete lists)
     - Allister Brimble:
       - ordering: "release"
       - note: "Composer behind many Team17 classics, including Alien Breed, Project-X and Superfrog"
-      - image: { op: "pi", path: "composer/allister_brimble.png" }
+      - image: { op: "pi", path: "composer/landscape/allister_brimble-thumbnail.png" }
       - AlienBreed
       - AlienBreedSpecialEdition
       - AlienBreed2
@@ -25,7 +26,7 @@
     - Barry Leitch:
       - ordering: "release"
       - note: "Prolific composer behind Lotus 2, Harlequin, Utopia and many Gremlin classics"
-      - image: { op: "pi", path: "composer/barry_leitch.png" }
+      - image: { op: "pi", path: "composer/landscape/barry_leitch-thumbnail.png" }
       - Lotus2
       - Utopia
       - Harlequin
@@ -50,7 +51,7 @@
     - Bjørn Lynne:
       - ordering: "release"
       - note: "Dr. Awesome: demoscene musician and composer of Qwak, Alien Breed 3D and Worms"
-      - image: { op: "pi", path: "composer/bjorn_lynne.png" }
+      - image: { op: "pi", path: "composer/landscape/bjorn_lynne-thumbnail.png" }
       - Brat
       - Cubulus
       - FantasticVoyage
@@ -62,8 +63,8 @@
       - WormsDC
     - Chris Hülsbeck:
       - ordering: "release"
-      - note: Arguably the most loved Amiga composer of all time, and also creator of the quite unique TFMX music software
-      - image: { op: "pi", path: "chris_hülsbeck.jpg" }
+      - note: Arguably the most beloved Amiga composer of all time, and also creator of the quite unique TFMX music software
+      - image: { op: "pi", path: "composer/landscape/chris_huelsbeck-thumbnail.png" }
       - AdventuresOfQuik&Silva
       - Apidya
       - ApidyaSE
@@ -103,7 +104,7 @@
     - David Whittaker:
       - ordering: "release"
       - note: "Composer and arranger behind Shadow of the Beast, Xenon and many early Amiga soundtracks"
-      - image: { op: "pi", path: "composer/david_whittaker.png" }
+      - image: { op: "pi", path: "composer/landscape/david_whittaker-thumbnail.png" }
       - ShadowOfTheBeast
       - Speedball
       - Xenon
@@ -146,8 +147,8 @@
       - Wreckers
     - Jason Page:
       - ordering: "release"
-      - note: "Graftgold composer behind Uridium 2, Paradroid 90 and Fire & Ice CD32"
-      - image: { op: "pi", path: "composer/jason_page.png" }
+      - note: "Graftgold composer behind Uridium 2, Paradroid 90 and Fire & Ice"
+      - image: { op: "pi", path: "composer/landscape/jason_page-thumbnail.png" }
       - Uridium2
       - Paradroid90
       - RuffNTumble
@@ -157,7 +158,7 @@
     - Jochen Hippel:
       - ordering: "release"
       - note: Hippel's music was for the most part primarily composed for Atari ST, but despite that (or even because of it!), his oevre is among the best to ever grace the Amiga
-      - image: { op: "pi", path: "jochen_hippel.png" }
+      - image: { op: "pi", path: "composer/landscape/jochen_hippel-thumbnail.png" }
       - 5thGear
       - Amberstar
       - Astaroth
@@ -178,7 +179,7 @@
     - Karsten Obarski:
       - ordering: "release"
       - note: Maker of the original Sound Tracker software, and virtuoso composer in the very early days of Amiga
-      - image: { op: "pi", path: "karsten_obarski.png" }
+      - image: { op: "pi", path: "composer/landscape/karsten_obarski-thumbnail.png" }
       - Amegas
       - BrandsHatch
       - Centerbase
@@ -193,8 +194,8 @@
       - Sarcophaser
     - Martin Iveson:
       - ordering: "release"
-      - note: "Core Design composer, later known as Atjazz; includes shared and loading-music credits"
-      - image: { op: "pi", path: "composer/martin_iveson.png" }
+      - note: "Core Design composer, later known as Atjazz"
+      - image: { op: "pi", path: "composer/landscape/martin_iveson-thumbnail.png" }
       - JaguarXJ220
       - Heimdall
       - Heimdall2
@@ -212,8 +213,8 @@
       - SkeletonKrew
     - Richard Joseph:
       - ordering: "release"
-      - note: "Composer and arranger; includes collaborations with Jon Hare, Nation 12 and other artists"
-      - image: { op: "pi", path: "composer/richard_joseph.png" }
+      - note: "Composer and arranger"
+      - image: { op: "pi", path: "composer/landscape/richard_joseph-thumbnail.png" }
       - Barbarian2Palace
       - Cadaver
       - cadaver&thepayoff--cadaver&thepayoff--tpo
@@ -240,7 +241,7 @@
     - Tim Follin:
       - ordering: "release"
       - note: The Amiga was Tim Follin's least favorite platform, and you can sort of tell... Still, Ghouls 'n Ghosts is a masterpiece
-      - image: { op: "pi", path: "tim_follin_bw.png" }
+      - image: { op: "pi", path: "composer/landscape/tim_follin-thumbnail.png" }
       - BionicCommando
       - Gauntlet3
       - GhoulsNGhosts
@@ -252,8 +253,8 @@
       - SlySpySecretAgent
     - Tim Wright:
       - ordering: "release"
-      - note: "CoLD SToRAGE: music for Shadow of the Beast II and III, Agony and Lemmings; includes shared credits"
-      - image: { op: "pi", path: "composer/tim_wright.png" }
+      - note: "CoLD SToRAGE: music for Shadow of the Beast II and III, Agony and Lemmings"
+      - image: { op: "pi", path: "composer/landscape/tim_wright-thumbnail.png" }
       - ShadowOfTheBeast2
       - ShadowOfTheBeast3
       - Agony

@@ -64,12 +64,14 @@
   - Coding Challenges:
     - note: Coding challenges posed to the scene
     - Checkerboard Challenge:
+      - image: { op: "pi", path: "list/checkerboard-challenge-collage.png" }
       - note: Zooming checkerboard challenge at GERP 2018
       - Loonies-MyLuckyNumber
       - Oxyron-LordsOfTheBoards
       - TEK-Deadline2018Inv
       - Tulou-ExclusiveGalore
     - Rubber Cube Challenge:
+      - image: { op: "pi", path: "list/rubber-cube-challenge-collage.png" }
       - note: The rubber cube challenge of 2014
       - Lemon-NatsuNoGomu
       - Loonies-Octorubber

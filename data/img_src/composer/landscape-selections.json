@@ -1,0 +1,142 @@
+{
+  "Allister Brimble": {
+    "source": "data/img_src/composer/landscape/allister_brimble.jpg",
+    "source_url": "https://allisterbrimble.com/wp-content/uploads/2023/04/Allister_2012.jpg",
+    "source_page": "https://allisterbrimble.com/bio/",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      0.65,
+      0.3
+    ]
+  },
+  "Chris Hülsbeck": {
+    "source": "data/img_src/composer/landscape/chris_huelsbeck.jpg",
+    "source_url": "https://images.squarespace-cdn.com/content/v1/6084c1436dba1c3de7213bd8/e1ea1ccc-7bf7-40bc-b92f-9e7b53052941/DSC_3272b.png?format=1000w",
+    "source_page": "https://www.huelsbeck.com/gallery",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      0.5,
+      0.5
+    ]
+  },
+  "Barry Leitch": {
+    "source": "data/img_src/composer/landscape/barry_leitch.jpg",
+    "source_url": "https://3.bp.blogspot.com/-vHhUwLLd3mU/VaV0cr5NBpI/AAAAAAAAHQ0/VnK8FzXispg/s1600/Barry%2B1.jpg",
+    "source_page": "https://retroinvaders.com/index.php/en/63465/entrevista-barry-leitch",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      0.5,
+      0.65
+    ]
+  },
+  "Bjørn Lynne": {
+    "source": "data/img_src/composer/landscape/bjorn_lynne.jpg",
+    "source_url": "https://lynnemusic.com/wp-content/uploads/2020/04/Bjorn_Lynne-1030x687.jpg",
+    "source_page": "https://lynnemusic.com/biography/",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      0.5,
+      0.5
+    ]
+  },
+  "David Whittaker": {
+    "source": "data/img_src/composer/landscape/david_whittaker.jpg",
+    "source_url": "https://www.vgmpf.com/Wiki/images/3/3c/David_Whittaker_-_08.jpg",
+    "source_page": "https://www.vgmpf.com/Wiki/index.php?title=David_Whittaker",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      0.5,
+      0.4
+    ]
+  },
+  "Jason Page": {
+    "source": "data/img_src/composer/landscape/jason_page.jpg",
+    "source_url": "https://remix64.com/images/enlarge/900x0/people/jason-page.webp",
+    "source_page": "https://remix64.com/interviews/interview-jason-page.html",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      0.5,
+      0.4
+    ]
+  },
+  "Jochen Hippel": {
+    "source": "data/img_src/composer/landscape/jochen_hippel.jpg",
+    "source_url": "https://stcarchiv.de/images/st-magazin/stm1991/jochen-hippel.jpg",
+    "source_page": "https://stcarchiv.de/st-magazin/1991/07/jochen-hippel",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      0.5,
+      0.35
+    ],
+    "crop_bounds": [
+      0,
+      16,
+      543,
+      354
+    ]
+  },
+  "Karsten Obarski": {
+    "source": "data/img_src/composer/landscape/karsten_obarski.jpg",
+    "source_url": "https://www.vgmpf.com/Wiki/images/7/70/Karsten_Obarski_-_03.jpg",
+    "source_page": "https://www.vgmpf.com/Wiki/index.php?title=Karsten_Obarski",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      1.0,
+      0.0
+    ],
+    "crop_bounds": [
+      400,
+      30,
+      772,
+      350
+    ]
+  },
+  "Martin Iveson": {
+    "source": "data/img_src/composer/landscape/martin_iveson.jpg",
+    "source_url": "https://image.rinse.fm/_/rsw1280.jpg?w=1200&h=584",
+    "source_page": "https://www.rinse.fm/shows/atjazz",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      0.5,
+      0.5
+    ]
+  },
+  "Richard Joseph": {
+    "source": "data/img_src/composer/landscape/richard_joseph.jpg",
+    "source_url": "https://remix64.com/images/enlarge/900x0/gallery/bitlive/richard-joseph-2.webp",
+    "source_page": "https://remix64.com/articles/remembered-remastered-volume-2-richard-joseph.html",
+    "approved": true,
+    "crop_to_fill": false
+  },
+  "Tim Follin": {
+    "source": "data/img_src/composer/landscape/tim_follin.jpg",
+    "source_url": "https://www.vgmpf.com/Wiki/images/1/1a/Tim_Follin_-_1.jpg",
+    "source_page": "https://www.vgmpf.com/Wiki/index.php?title=Tim_Follin",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      0.5,
+      0.0
+    ]
+  },
+  "Tim Wright": {
+    "source": "data/img_src/composer/landscape/tim_wright.jpg",
+    "source_url": "https://warmongerthegame.com/wp-content/uploads/2025/02/Tim_Wright_Psygnosis_Wavertree_Custom_Studio_circa_WipEout_mid_90s-1024x665.webp",
+    "source_page": "https://warmongerthegame.com/index.php/en/2025/02/03/agreement-with-tim-wright/",
+    "approved": true,
+    "crop_to_fill": true,
+    "centering": [
+      0.5,
+      0.5
+    ]
+  }
+}

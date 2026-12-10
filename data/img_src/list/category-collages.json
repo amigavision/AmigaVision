@@ -1,0 +1,82 @@
+{
+  "By Composer": [
+    {
+      "entry": "Martin Iveson",
+      "source": "data/img_src/composer/landscape/martin_iveson-thumbnail.png",
+      "source_url": "https://image.rinse.fm/_/rsw1280.jpg?w=1200&h=584",
+      "source_page": "https://www.rinse.fm/shows/atjazz"
+    },
+    {
+      "entry": "Jason Page",
+      "source": "data/img_src/composer/landscape/jason_page-thumbnail.png",
+      "source_url": "https://remix64.com/images/enlarge/900x0/people/jason-page.webp",
+      "source_page": "https://remix64.com/interviews/interview-jason-page.html"
+    },
+    {
+      "entry": "Allister Brimble",
+      "source": "data/img_src/composer/landscape/allister_brimble-thumbnail.png",
+      "source_url": "https://allisterbrimble.com/wp-content/uploads/2023/04/Allister_2012.jpg",
+      "source_page": "https://allisterbrimble.com/bio/"
+    },
+    {
+      "entry": "Bjørn Lynne",
+      "source": "data/img_src/composer/landscape/bjorn_lynne-thumbnail.png",
+      "source_url": "https://lynnemusic.com/wp-content/uploads/2020/04/Bjorn_Lynne-1030x687.jpg",
+      "source_page": "https://lynnemusic.com/biography/"
+    }
+  ],
+  "Checkerboard Challenge": [
+    {
+      "entry": "TEK-Deadline2018Inv",
+      "source": "data/img_highres/demo-notwhdl--tek-deadline2018inv.iff"
+    },
+    {
+      "entry": "Oxyron-LordsOfTheBoards",
+      "source": "data/img_highres/demo-notwhdl--oxyron-lordsoftheboards.iff"
+    },
+    {
+      "entry": "Tulou-ExclusiveGalore",
+      "source": "data/img_highres/demo-notwhdl--tulou-exclusivegalore.iff"
+    },
+    {
+      "entry": "Loonies-MyLuckyNumber",
+      "source": "data/img_highres/demo-notwhdl--loonies-myluckynumber.iff"
+    }
+  ],
+  "Rubber Cube Challenge": [
+    {
+      "entry": "Spaceballs-Dubzilla",
+      "source": "data/img_highres/demo-notwhdl--spaceballs-dubzilla.iff"
+    },
+    {
+      "entry": "Spaceballs-Rubzilla",
+      "source": "data/img_highres/demo-notwhdl--spaceballs-rubzilla.iff"
+    },
+    {
+      "entry": "Loonies-Octorubber",
+      "source": "data/img_highres/demo-notwhdl--loonies-octorubber.iff"
+    },
+    {
+      "entry": "Lemon-NatsuNoGomu",
+      "source": "data/img_highres/demo-notwhdl--lemon-natsunogomu.iff"
+    }
+  ],
+  "Widescreen": [
+    {
+      "entry": "MoodsPlateau-SolveEtCoagula",
+      "source": "data/img_highres/demo-notwhdl--moodsplateau-solveetcoagula.iff"
+    },
+    {
+      "entry": "Melon-Cortez",
+      "source": "data/img_highres/demo-notwhdl--melon-cortez.iff"
+    },
+    {
+      "entry": "Deadliners-Five",
+      "source": "data/img_highres/demo-notwhdl--deadliners-five.iff"
+    },
+    {
+      "entry": "Desire-SecondNature",
+      "source": "data/img_highres/demo--desire-secondnature--secondnature.iff"
+    }
+  ]
+}

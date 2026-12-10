@@ -1,3 +1,4 @@
+- image: { op: "pi", path: "list/widescreen-collage.png" }
 - note: |
     Integer-scaled demos in full-screen 16:9
 
