@@ -89,6 +89,9 @@
     - label: " By Title"
   - Music Disks - By Year:
     - label: " By Year"
+  # Unfinished: uncomment to enable standalone music after release.
+  # - Music:
+  #   - note: AmigaVision Favorites. Space pauses playback, L loads another track, and Escape returns to the launcher.
   - ----------------:
       divider: true
       label: ""

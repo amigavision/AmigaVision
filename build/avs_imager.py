@@ -1940,6 +1940,10 @@ def main():
                     workspace_state["add_dirs_cache_state"] = add_dirs_cache_state
                     workspace_state["add_dirs_destinations"] = add_dirs_destinations
 
+        from avs_music import install_music
+        install_music(amiga_avs_path, amiga_data_path, paths.content(),
+                      copy_tracks=not args.only_avs_tree)
+
         # Retire the pre-rename category inherited from older cached trees.
         from avs_migration import migrate_language_category
         migrate_language_category(amiga_avs_path)
