@@ -492,4 +492,5 @@ clean-build:
 pistorm-ecs: PISTORM_MODEL = pistorm
 pistorm pistorm-ecs:
 	$(call print-start-time)
+	@$(PYTHON) build/hdf_preflight.py "$(subst ",,$(PISTORM_HDF))"
 	@bash build/run_distros.sh --pistorm --model "$(PISTORM_MODEL)" --hdf "$(subst ",,$(PISTORM_HDF))" --rom "$(subst ",,$(PISTORM_ROM))" --date-stamp "$(DISTRO_DATE)" --output-dir "$(subst ",,$(DISTRO_OUT))" $(if $(strip $(PISTORM_OUTPUT)),--output "$(subst ",,$(PISTORM_OUTPUT))") --amiberry "$(AMIBERRYBIN)"

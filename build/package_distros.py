@@ -20,6 +20,7 @@ from sevenzip_assemble import assemble as assemble_7z
 from fetch_windows_installer import INSTALLER_NAME, resolve_windows_installer
 import xz_reuse
 from exfat_extent import locate_hdf, UnsupportedLayout
+from hdf_preflight import check_hdf, InspectionError
 
 
 IGNORED_NAMES = {".DS_Store", ".gitignore", "pack", "__pycache__"}
@@ -929,8 +930,32 @@ def package_pistorm(args, output_dir, ecs=False):
     return output
 
 
+def preflight_hdfs(args, packages):
+    """Check every selected system image before starting any release work."""
+    packages = set(packages)
+    sources = []
+    if packages & {'mister', 'emulators', 'amiga', 'pi', 'pistorm-aga'}:
+        sources.append(args.main_hdf)
+    if packages & {'amiga-ecs', 'pistorm-ecs'}:
+        if not args.ecs_hdf:
+            raise InspectionError('--ecs-hdf is required for ECS packaging')
+        sources.append(args.ecs_hdf)
+    if 'mini' in packages:
+        if not args.mini_hdf:
+            raise InspectionError('--mini-hdf is required for Mini packaging')
+        sources.append(args.mini_hdf)
+    for source in dict.fromkeys(Path(source).resolve() for source in sources):
+        check_hdf(source)
+
+
 def main():
     args = parse_args()
+    packages = selected_packages(args)
+    try:
+        preflight_hdfs(args, packages)
+    except InspectionError as exc:
+        echo(f'error: {exc}')
+        return 1
     if args.package == "all":
         args.skip_emulator_archive = False
         args.skip_archive = False
@@ -941,7 +966,6 @@ def main():
         echo(f"Cannot create output directory {output_dir}: {exc.strerror}")
         return 1
     continue_on_error = args.package == "all"
-    packages = selected_packages(args)
 
     archive_tool = None
     if not skip_archive(args) and any(package in {"mister", "mini"} or
