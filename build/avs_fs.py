@@ -11,6 +11,7 @@ from ast import literal_eval as make_tuple
 
 import avs_paths as paths
 import avs_util as util
+from avs_partition_layout import partition_layout
 
 # -----------------------------------------------------------------------------
 
@@ -59,35 +60,12 @@ def extract_base_image(base_hdf: str, dest: str, use_cache=True):
     return False
 
 def calculate_pfs_partitions(clone_path, image_size_bytes=0, boot_extra_bytes=0):
-    FS_OVERHEAD = 1.05 # filesystem size fudge factor
-    SECTOR_SIZE = 512 # fixed
     BLOCK_SIZE = 512 # amiga only support RDBs with a 512 byte block size
-
-    num_buffers = 128
-    heads = 16
-    sectors = 63
-    cylinder_size = SECTOR_SIZE * heads * sectors
-    num_cyls_rdb = 1
-    total_cyls = num_cyls_rdb
-
-    partitions = [] # (partition name, cylinders)
+    sizes = {}
     for f in sorted(os.listdir(clone_path)):
         if util.is_dir(util.path(clone_path, f)) and is_amiga_devicename(f):
-            mb_free = 40
-            cyls = math.ceil((FS_OVERHEAD * (util.get_dir_size(util.path(clone_path, f), BLOCK_SIZE) + (mb_free * 1024 * 1024)) + (boot_extra_bytes if f == "DH0" else 0)) / cylinder_size)
-            partitions.append(("DH" + str(len(partitions)), cyls))
-            total_cyls += cyls
-    if image_size_bytes:
-        if [name for name, _ in partitions] != ["DH0", "DH1"]:
-            raise ValueError("Fixed-size images require DH0 and DH1")
-        # build_pfs reserves one RDB cylinder and one trailing cylinder.
-        available_cylinders = image_size_bytes // cylinder_size - 2
-        boot_cylinders = partitions[0][1]
-        data_cylinders = available_cylinders - boot_cylinders
-        if data_cylinders < partitions[1][1]:
-            raise ValueError("Payload and partition reserves do not fit the {}-byte image limit".format(image_size_bytes))
-        partitions = [("DH0", boot_cylinders), ("DH1", data_cylinders)]
-    return partitions
+            sizes["DH" + str(len(sizes))] = util.get_dir_size(util.path(clone_path, f), BLOCK_SIZE)
+    return [tuple(partition) for partition in partition_layout(sizes, image_size_bytes, boot_extra_bytes)]
 
 def build_pfs(hdf_path, clone_path, verbose, partitions=None):
     SECTOR_SIZE = 512 # fixed

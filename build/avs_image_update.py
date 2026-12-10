@@ -18,6 +18,7 @@ from time import perf_counter
 import subprocess
 import uuid
 from av_base_tree import ignored_name
+from avs_partition_layout import minimum_cylinders, partition_layout
 
 SCHEMA = 1
 PLAN_NAME = 'image-update-plan.json'
@@ -204,25 +205,13 @@ def payload_sizes(entries, partitions):
 
 def minimum_partitions(entries, partitions):
     """Estimate required PFS cylinders, leaving 4 MiB beyond payload overhead."""
-    return [[v, math.ceil(1.05 * size / (512 * 16 * 63)) + 8]
+    return [[v, minimum_cylinders(size)]
             for v, size in payload_sizes(entries, partitions).items()]
 
 
 def layout_from_entries(entries, partitions, image_size_bytes, boot_extra_bytes):
     """Choose a layout only for full rebuilds, using the existing content manifest."""
-    cylinder = 512 * 16 * 63
-    sizes = payload_sizes(entries, partitions)
-    layout = [[v, math.ceil((1.05 * (size + 40 * 1024**2)
-                            + (boot_extra_bytes if v == 'DH0' else 0)) / cylinder)]
-              for v, size in sizes.items()]
-    if image_size_bytes:
-        if [v for v, _ in layout] != ['DH0', 'DH1']:
-            raise ValueError('Fixed-size images require DH0 and DH1')
-        data_cylinders = image_size_bytes // cylinder - 2 - layout[0][1]
-        if data_cylinders < layout[1][1]:
-            raise ValueError(f'Payload and partition reserves do not fit the {image_size_bytes}-byte image limit')
-        layout[1][1] = data_cylinders
-    return layout
+    return partition_layout(payload_sizes(entries, partitions), image_size_bytes, boot_extra_bytes)
 
 
 def image_signature(path):

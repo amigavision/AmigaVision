@@ -382,6 +382,7 @@ PFS_PARTITION_BEHAVIOR_FINGERPRINT = hash_payload([
     fingerprint_file("build/avs_search.py"),
     "launcher-on-DH1-hires-default-v2",
     fingerprint_python_defs("build/avs_fs.py", ["get_pfs_free_mb", "calculate_pfs_partitions", "build_pfs"]),
+    fingerprint_file("build/avs_partition_layout.py"),
     fingerprint_python_defs("build/avs_util.py", ["get_dir_size"]),
 ])
 
@@ -1504,7 +1505,7 @@ def main():
     parser.add_argument("--image-size-bytes", type=int, default=15_800_000_000,
                         help="maximum whole-image size in decimal bytes (default: 15.8 GB; 0 sizes to payload)")
     parser.add_argument("--boot-extra-bytes", type=int, default=0,
-                        help="additional DH0 reserve in decimal bytes (default: 0; includes a fixed 40 MiB reserve)")
+                        help="additional mandatory DH0 reserve in decimal bytes (default: 0; fixed-size images may reclaim optional reserve space)")
     base_source = parser.add_mutually_exclusive_group()
     base_source.add_argument("-b", "--base-hdf", dest="base_hdf", metavar="FILE", help="use a legacy base HDF instead of the native base directory")
     base_source.add_argument("--base-dir", metavar="DIR", help="native base directory (default: AVSBASE or sibling AV-Base checkout)")
