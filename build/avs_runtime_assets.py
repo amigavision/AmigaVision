@@ -7,6 +7,17 @@ import tempfile
 RUNTIME_BINARIES = frozenset({'AVSMenu', 'AVSHelper'})
 
 
+def remove_add_games_desktop(system):
+    """Keep the wizard in Apps while removing its previous desktop shortcut."""
+    backdrop = Path(system) / '.backdrop'
+    if not backdrop.exists():
+        return
+    lines = backdrop.read_text(encoding='latin-1').splitlines()
+    kept = [line for line in lines if line.casefold() != ':apps/add games']
+    if kept != lines:
+        backdrop.write_text('\n'.join(kept) + ('\n' if kept else ''), encoding='latin-1')
+
+
 def is_runtime_binary(relative):
     return str(relative).casefold() in {name.casefold() for name in RUNTIME_BINARIES}
 

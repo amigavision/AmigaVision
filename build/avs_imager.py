@@ -47,7 +47,7 @@
 # lemon_id: Lemon Amiga ID
 
 import argparse
-from avs_runtime_assets import is_runtime_binary, menu_input_inventory, sync_launcher_binaries
+from avs_runtime_assets import is_runtime_binary, menu_input_inventory, sync_launcher_binaries, remove_add_games_desktop
 from av_base_tree import directory_fingerprint, stage_directory, remove_host_files
 from avs_migration import migrate_staged_base
 from avs_image_update import prepare_plan, PLAN_NAME, format_duration
@@ -1899,6 +1899,8 @@ def main():
                             raise ValueError("layer destination malformed: ({})".format(dst))
                         print(" > '{}' -> '{}'".format(src, dst))
                         util.clone_tree(src_dir, util.path(clone_path, dst[1:]))
+
+        remove_add_games_desktop(util.path(clone_path, "DH0"))
 
         # Base layers put shared options/notes at AVS. Medium-resolution builds
         # merge them into their separate tree; ECS already builds at AVS.
