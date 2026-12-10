@@ -164,16 +164,18 @@ easy:
  dc.l 20,0,title,body,gadgets
 title: dc.b 'One-Time AmigaVision Display Setup',0
 body:
- dc.b 'Are you using HDMI or a 31kHz VGA CRT,',10
+ dc.b 'Are you using HDMI, DVI, 31kHz VGA,',10
  dc.b 'or a traditional 15kHz TV or Amiga monitor?',10,10
- dc.b 'Left: HDMI / 31kHz VGA',10
- dc.b 'Right: 15kHz TV or Amiga monitor',10,10
- dc.b "HDMI or 31kHz VGA will reduce interlacing artifacts in the",10
- dc.b "launcher, it will not affect games or demos.",10,10
+ dc.b 'Left: HDMI / DVI / 31kHz VGA',10
+ dc.b 'Right: 15kHz CRT TV or Amiga monitor',10,10
+ dc.b "HDMI / DVI / 31kHz VGA will reduce interlacing artifacts",10
+ dc.b "in the launcher, it will *not* affect games or demos.",10,10
  dc.b "If you are using a modern scaler, emulator or MiSTer FPGA",10
- dc.b "via HDMI, choose the 'HDMI or 31kHz VGA' option.",10,10
- dc.b 'Use your controller, keyboard arrows or mouse.',0
-gadgets: dc.b 'HDMI or 31kHz VGA|15kHz TV or Amiga Monitor',0
+ dc.b "via HDMI, choose the 'HDMI, DVI or 31kHz VGA' option.",10,10
+ dc.b 'Use your controller, keyboard arrows or mouse to select.',10,10
+ dc.b 'You can always switch this in the launcher options later.',10,10
+ dc.b "If you don't know what any of this means, pick HDMI.",0
+gadgets: dc.b 'HDMI, DVI or 31kHz VGA|15kHz CRT TV or Amiga monitor',0
 dos_name: dc.b 'dos.library',0
 intuition_name: dc.b 'intuition.library',0
 lowlevel_name: dc.b 'lowlevel.library',0

@@ -102,3 +102,4 @@
     - WorldDartsArcadia
     - WorldTrophySoccerArcadia
     - LeaderBoardArcadia
+  - !include Games-NTSC50Testing.yaml

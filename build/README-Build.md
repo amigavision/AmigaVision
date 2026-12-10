@@ -139,6 +139,20 @@ For NTSC50, set the spreadsheet's `ntsc` field to `3`. This suits titles that ne
 
 The field was migrated from the previous numbering: old `4` becomes `1`, old PAL60 `1` becomes `2`, and old World/standard NTSC `2`/`3` are consolidated into NTSC `1`. The new `3` value means NTSC50 only in the current numbering. Use `0`, `1`, `2`, or `3` for new entries.
 
+### Force NTSC50 for testing
+
+Select **Options → Video Mode → Force NTSC50** to run titles at PAL speed
+with the 5× NTSC crop, without changing their spreadsheet entries. The override
+is saved across reboots, keeps each title's vertical/horizontal offsets, and
+resets the crop after the game exits. Choose **Default** to restore per-title
+settings; **Force PAL** and **Force NTSC** also clear the NTSC50 override.
+MiSTer Overscale must be enabled for crop control. The pixel-aspect correction
+is MiSTer-specific; other platforms still receive PAL timing.
+
+This requires regenerated game launch scripts as well as the new option.
+It covers WHDLoad and native launch scripts in full/ECS builds; Mini builds
+retain their existing PAL/NTSC-only display handling.
+
 ### MiSTer capture defaults
 
 The shipped `Amiga_vadjust.dat` files and the no-argument `avs-vadjust` reset

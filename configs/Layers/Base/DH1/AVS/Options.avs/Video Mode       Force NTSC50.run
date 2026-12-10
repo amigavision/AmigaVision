@@ -1,0 +1,7 @@
+echo "PAL" >ENV:whdlvmode
+echo "PAL" >ENVARC:whdlvmode
+echo "1" >ENV:force_ntsc50
+echo "1" >ENVARC:force_ntsc50
+IF NOT EXISTS ENV:disable_vadjust
+  avs-vadjust
+ENDIF

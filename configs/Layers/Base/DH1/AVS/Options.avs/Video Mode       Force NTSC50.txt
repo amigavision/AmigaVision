@@ -1,0 +1,7 @@
+   Force PAL speed with tall NTSC pixels
+           MiSTer NTSC50 test mode
+
+       Uses 5x scale and title offsets
+         Saved across launcher reboots
+   Enable MiSTer Overscale for crop control
+        Select Default to restore titles

@@ -888,11 +888,13 @@ def make_runscript(entry, template, quiet: bool) -> str:
                     runfile_source_path = util.path(paths.tracked_titles(), entry["archive_path"]).replace(".lha", ".run")
                 if util.is_file(runfile_source_path):
                     script = "avs-notify TITLE=\"{}\"\n".format(entry.get("title", "Unknown"))
-                    script += "IF EXISTS ENV:whdlvmode\n  setvmode $whdlvmode\nELSE\n"
+                    script += "IF EXISTS ENV:whdlvmode\n  setvmode $whdlvmode\n"
+                    script += "  IF EXISTS ENV:force_ntsc50\n    IF NOT EXISTS ENV:disable_vadjust\n      avs-vadjust s=5 v={} h={} NTSC\n    ENDIF\n  ENDIF\nELSE\n".format(vadjust_vshift, vadjust_hshift)
                     script += "  set{}\n".format(whd_vmode.lower())
                     script += "  IF NOT EXISTS ENV:disable_vadjust\n    avs-vadjust s={} v={} h={} {}\n  ENDIF\nENDIF\n".format(vadjust_scale, vadjust_vshift, vadjust_hshift, vadjust_ntsc)
                     with open(runfile_source_path, 'r') as f: script += rename_reference(f.read())
                     script += "setvmode $AVSVMode\n"
+                    script += "IF EXISTS ENV:whdlvmode\n  IF EXISTS ENV:force_ntsc50\n    IF NOT EXISTS ENV:disable_vadjust\n      avs-vadjust\n    ENDIF\n  ENDIF\nENDIF\n"
                     script += "IF NOT EXISTS ENV:whdlvmode\n  IF NOT EXISTS ENV:disable_vadjust\n    avs-vadjust\n  ENDIF\nENDIF\n"
                     script += "avs-notify\n"
                 else:

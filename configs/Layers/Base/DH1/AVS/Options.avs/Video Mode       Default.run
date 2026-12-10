@@ -1,3 +1,9 @@
+IF EXISTS ENV:force_ntsc50
+  DELETE >NIL: ENV:force_ntsc50
+ENDIF
+IF EXISTS ENVARC:force_ntsc50
+  DELETE >NIL: ENVARC:force_ntsc50
+ENDIF
 IF EXISTS ENV:whdlvmode
   DELETE >NIL: ENV:whdlvmode
 ENDIF
