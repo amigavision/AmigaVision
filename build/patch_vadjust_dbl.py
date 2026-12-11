@@ -12,7 +12,7 @@ def arguments(key,left,end,top,bottom):
 
 def patch(data):
     prior={0x021C8310:((145,1,0,-1),),
-           0x02228310:((58,74,0,-1),(58,74,0,-12),(138,-6,58,-62),(138,-6,59,-61))}
+           0x02228310:((58,74,0,-1),(58,74,0,-12),(138,-6,58,-62),(138,-6,59,-61),(138,-6,60,-60))}
     for key,*values in DBL_RECORDS:
         new=arguments(key,*values)
         matches=[arguments(key,*old) for old in prior[key] if arguments(key,*old) in data]

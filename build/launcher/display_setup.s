@@ -165,13 +165,13 @@ easy:
 title: dc.b 'One-Time AmigaVision Display Setup',0
 body:
  dc.b 'Are you using an emulator? Or an HDMI scaler / 15kHz CRT?',10,10
- dc.b '"Emulator" will reduce interlacing artifacts in the',10
+ dc.b '"Digital" will reduce interlacing artifacts in the',10
  dc.b 'launcher. This also works with original Commodore',10
  dc.b '1940/1942 bi-sync monitors.',10,10
  dc.b 'Use left/right on your controller, keyboard arrows',10
  dc.b 'or mouse to select.',10,10
- dc.b "If you don't know what any of this means, pick Emulator.",0
-gadgets: dc.b 'Emulator|HDMI Scaler or 15kHz CRT',0
+ dc.b "If you don't know what any of this means, pick Digital.",0
+gadgets: dc.b 'Digital: Emulator/HDMI/MiSTer|Analog: Scaler/15kHz/MiSTer',0
 dos_name: dc.b 'dos.library',0
 intuition_name: dc.b 'intuition.library',0
 lowlevel_name: dc.b 'lowlevel.library',0

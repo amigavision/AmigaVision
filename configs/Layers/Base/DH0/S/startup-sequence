@@ -142,15 +142,9 @@ if not warn
       endif
       ; Favorites need long filenames on both internal and dedicated PFS saves volumes.
       setfnsize >NIL: WHDSaves: 107
-      ; A missing shared table makes MiSTer stop reloading it until the core is reloaded.
-      if exists ENV:disable_vadjust
-        assign >NIL: exists MiSTer:
-        if not warn
-          copy >NIL: SYS:Prefs/Presets/AmigaVision/vadjust-disabled.dat MiSTer:Amiga_vadjust.dat
-        endif
-      else
-        avs-vadjust
-      endif
+      ; Always restore calibrated PAL4/NTSC5 and fixed interlace/DBL captures.
+      ; The overscale preference controls per-game overrides, not this baseline.
+      avs-vadjust
       if exists MiSTer:ags_boot
         cpr MiSTer:ags_boot T:avs_boot MOVE CLONE SILENT
         pickfile f T:avs_boot q c avs-launch ""[]"

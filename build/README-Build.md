@@ -156,10 +156,13 @@ retain their existing PAL/NTSC-only display handling.
 ### MiSTer capture defaults
 
 The shipped `Amiga_vadjust.dat` files and the no-argument `avs-vadjust` reset
-use the checkerboard-verified profile, including the 12-pixel standard-mode
-left shift. Keep the Amiga core on custom
-aspect **40:27**, set **`vscale_mode=2`**, and use 1080p output. No per-resolution
-INI overrides are required. A recommended section is in
+use the hardware-verified profile, including the standard-mode positioning
+and the separate square PAL 5× edge alignment. Keep the Amiga core on custom
+aspect **40:27**, use **`vscale_mode=1`** as the default, and use 1080p output.
+Add `[video=640x432]` and `[video=1280x432]` sections with **`vscale_mode=2`**
+to retain the DBL and NTSC hires-interlace half-step scaling. These sections
+match scaler input dimensions, not the display resolution; they apply to any
+core producing those dimensions. No aspect-ratio overrides are required. A recommended section is in
 [`configs/MiSTer-Amiga.ini`](../configs/MiSTer-Amiga.ini); merge it into an existing
 section rather than replacing the user's INI.
 
@@ -169,25 +172,49 @@ section rather than replacing the user's INI.
 | NTSC lowres / hires, progressive | 1600×216 capture samples | 4×5 / 2×5 | 4:5 lowres-equivalent |
 | PAL hires interlaced | 1600×540 capture samples | 2×2 | 1:1 |
 | NTSC hires interlaced | 1280×432 capture samples | 2.5×2.5 at 1080p | 1:1 |
-| DBLPAL No Flicker | 640×432 nominal launcher capture | 2.5× at 1080p; aligned using outer panel and Now Playing descenders | 1:1 |
-| DBLNTSC No Flicker | 640×432 nominal launcher capture | Fits 2.5× scaling at 1080p; new crop requires hardware verification | 1:1 |
+| DBLPAL No Flicker | 640×432 nominal launcher capture | 2.5× at 1080p; all 640×432 artwork pixels verified | 1:1 |
+| DBLNTSC No Flicker | 640×432 nominal launcher capture | 2.5× checkerboard verified; screen-edge coverage depends on the Amiga screen | 1:1 |
 
 Standard hires uses two capture samples per picture pixel; DBL uses one.
 Both DBL modes are center-cropped to the 640×432 launcher image. DBLNTSC
-uses top 12/end −12; DBLPAL uses top 60/end −60 and trims its former 800-wide
-capture to 640. At 1080p, half-step scaling gives a 1600×1080 launcher picture.
+uses top 12/end −12; DBLPAL uses left 145/end +1 and top 63/end −57,
+retaining the tested 640×432 capture. At 1080p, half-step scaling gives a 1600×1080 launcher picture.
 DBLPAL's launcher screen is positioned four scanlines below the queried
 viewport center to balance the outer navigation panel and Now Playing text
 descenders. This positioning is implemented in the hi-res `AVSMenu`; keep
 the capture fixed while testing it. Startup runs `avs-vadjust` before
 `AVS:AVS`, so its embedded records must match the shipped DATs.
-The global `vscale_mode=2` also allows 2.5× for standard NTSC hires interlaced;
-PAL interlaced still fits exactly at 2×. Default progressive PAL/NTSC captures
-remain 270/216 lines and therefore retain 4×/5× vertical scaling.
+The two video exceptions retain 2.5× for the 640×432 DBL launcher and
+1280×432 NTSC hires-interlaced capture. PAL interlaced still fits exactly
+at 2×. Progressive overscale captures remain 270/216/180 lines, retaining
+4×/5×/6× vertical scaling at 1080p with the integer-only default.
+
+Overscale is a PAL game-framing choice. At the default 1080p output, enabled
+PAL 5× profiles use a manually positioned 1280×216 capture, independent of
+the core's larger reported frame; existing per-game 4×/6× exceptions remain.
+Disabling overscale restores the existing calibrated baseline table: PAL
+1600×270 capture for 4×4 lowres pixels, rather than an empty table that lets
+the core's blanking margins reduce the picture to 3×. Disable Overscale and
+startup both run `avs-vadjust` without arguments to generate this baseline;
+there is no separate disabled preset. The saved preference only suppresses
+per-game overscale overrides.
+
+NTSC keeps its 1600×216 capture and 4×5 lowres pixels (4:5 PAR) in either
+state. Interlace and DBLPAL/DBLNTSC are independent of this toggle: they keep
+their calibrated captures and half-step exceptions. The 432-line launcher
+therefore remains 2.5× at 1080p even with PAL overscale disabled.
+
+These capture envelopes are optimized for 1080p. MiSTer fits their configured
+integer/half-integer scale to other output resolutions; this is not an
+adaptive per-display crop optimizer. Mode 0 fits the available height without
+an integer constraint, so it is not the integer-scaling default. The 40:27
+aspect setting is unchanged.
 These DBL capture dimensions are register-derived: verify all four launcher
-edges and the footer on MiSTer. The earlier DBLNTSC full-height profile was
-checkerboard-verified; the new tight crops and half-step rendering still need
-hardware confirmation. Half-step scaling can produce alternating pixel sizes.
+edges and the footer on MiSTer. DBLPAL’s 640×432 background and complete footer were checked against a
+hardware screenshot after correcting its capture position. DBLNTSC and NTSC
+hires interlace also show the requested 2.5× checkerboard grid; a Workbench
+checkerboard without an outer boundary does not prove the entire screen is
+uncropped. Half-step scaling produces alternating pixel sizes.
 Raw saved timing keys can imply one more row than the scaler reports; do not
 change a timing key based on the scaler's height. NTSC lowres/superhires
 interlaced retain their original crop widths; the square interlaced change
@@ -204,7 +231,9 @@ for square 5× lowres pixels. NTSC/NTSC50 correction uses 1600-wide framing for
 checkerboard-verified default. Interlaced crops remain on the confirmed
 default geometry, independent of progressive game scale. Game shifts move
 both capture boundaries together. Standard PAL/NTSC records include the
-hardware-tested 12-output-pixel left shift; DBL modes use the launcher crops above.
+12-sample left shift, except square PAL 5×/PAL60 captures, which use a
+2-sample shift to align the 5× pixel grid with both output edges. Their 1280×216 capture size is unchanged.
+DBL modes use the launcher crops above.
 Existing per-game `H` values remain additive and the CSV is unchanged.
 The two Arkanoid entries with `H=36` require manual edge/capture-width checks
 on the wider grid; they are not silently clamped or retuned.
@@ -213,8 +242,9 @@ DBL records, so game launches and resets cannot erase them.
 
 Regenerate the four shipped tables with `build/make_vadjust.py -o FILE`.
 The checked-in `configs/Layers/Base/DH0/C/avs-vadjust` binary implements the
-same defaults and game-profile calculations. The targeted native DBL update is reproducible with
-`python build/patch_vadjust_dbl.py configs/Layers/Base/DH0/C/avs-vadjust`.
+same defaults and game-profile calculations. The targeted native updates are
+reproducible with `build/patch_vadjust_dbl.py` and `build/patch_vadjust_pal5.py`,
+each taking the `configs/Layers/Base/DH0/C/avs-vadjust` binary as its argument.
 Source/rebuild tooling is otherwise handled separately. Check the generator and shipped tables with:
 
 ```sh

@@ -2,3 +2,5 @@
             Launcher Refresh: 15kHz
 
        Restore the standard display mode
+
+Used for CRTs or if you want simultaneous analog and digital output on MiSTer

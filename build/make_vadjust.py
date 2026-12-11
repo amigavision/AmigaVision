@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Minimig capture records for 1080p,40:27,vscale_mode=2.
+"""Generate Minimig capture records for 1080p,40:27,integer scaling with DBL/interlace half-step exceptions.
 
 Default records reproduce the hardware-verified checkerboard profile.
 Explicit game profiles retain square PAL5x/PAL60 and optional6x framing;
@@ -45,7 +45,7 @@ modes = [
 
 DBL_RECORDS = (
     (0x021C8310, 145, 1, 12, -12),  # 456 - 12 - 12 = 432
-    (0x02228310, 138, -6, 60, -60),  # Fixed 432-line capture; launcher positions its own screen
+    (0x02228310, 145, 1, 63, -57),  # Verified full 640x432 artwork, including all four edges
 )
 
 
@@ -73,8 +73,10 @@ def make_vadjust(scale=0, v_shift=0, ntsc=False, h_shift=0):
     out = bytearray(VADJUST_LEN)
     for i, (key, name, mode_ntsc, lace) in enumerate(modes):
         left, end, top, bottom = crop_values(key, mode_ntsc, lace, scale, ntsc)
-        left += STANDARD_H_OFFSET
-        end += STANDARD_H_OFFSET
+        # Align the square PAL5x/PAL60 grid with both output edges.
+        offset = 2 if not mode_ntsc and not lace and not ntsc and scale == 5 else STANDARD_H_OFFSET
+        left += offset
+        end += offset
         # Retain native vertical-shift limits: crop start cannot be negative,
         # and encoded bottom must not cross zero into absolute-line semantics.
         vertical = max(-top, min(-bottom - 1, v_shift))
