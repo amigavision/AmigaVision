@@ -164,18 +164,14 @@ easy:
  dc.l 20,0,title,body,gadgets
 title: dc.b 'One-Time AmigaVision Display Setup',0
 body:
- dc.b 'Are you using HDMI, DVI, 31kHz VGA,',10
- dc.b 'or a traditional 15kHz TV or Amiga monitor?',10,10
- dc.b 'Left: HDMI / DVI / 31kHz VGA',10
- dc.b 'Right: 15kHz CRT TV or Amiga monitor',10,10
- dc.b "HDMI / DVI / 31kHz VGA will reduce interlacing artifacts",10
- dc.b "in the launcher, it will *not* affect games or demos.",10,10
- dc.b "If you are using a modern scaler, emulator or MiSTer FPGA",10
- dc.b "via HDMI, choose the 'HDMI, DVI or 31kHz VGA' option.",10,10
- dc.b 'Use your controller, keyboard arrows or mouse to select.',10,10
- dc.b 'You can always switch this in the launcher options later.',10,10
- dc.b "If you don't know what any of this means, pick HDMI.",0
-gadgets: dc.b 'HDMI, DVI or 31kHz VGA|15kHz CRT TV or Amiga monitor',0
+ dc.b 'Are you using an emulator? Or an HDMI scaler / 15kHz CRT?',10,10
+ dc.b '"Emulator" will reduce interlacing artifacts in the',10
+ dc.b 'launcher. This also works with original Commodore',10
+ dc.b '1940/1942 bi-sync monitors.',10,10
+ dc.b 'Use left/right on your controller, keyboard arrows',10
+ dc.b 'or mouse to select.',10,10
+ dc.b "If you don't know what any of this means, pick Emulator.",0
+gadgets: dc.b 'Emulator|HDMI Scaler or 15kHz CRT',0
 dos_name: dc.b 'dos.library',0
 intuition_name: dc.b 'intuition.library',0
 lowlevel_name: dc.b 'lowlevel.library',0

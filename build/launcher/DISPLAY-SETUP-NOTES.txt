@@ -7,8 +7,8 @@ processes it with nonblocking SysReqHandler calls, and polls lowlevel.library
 for controller or keyboard Left/Right. Mouse gadgets work normally too.
 API reference: https://d0.se/autodocs/intuition.library/SysReqHandler
 
-Left chooses HDMI / DVI / 31kHz VGA (outputs 31); Right chooses a
-15kHz CRT TV or Amiga monitor (outputs 15). Both controller ports are accepted;
+Left chooses Emulator (outputs 31); Right chooses
+Scaler or 15kHz CRT (outputs 15). Both controller ports are accepted;
 mouse coordinates are excluded. A neutral state is required first so a held
 boot-time direction does not choose accidentally. Opposing directions are
 ignored. The loop yields with Delay(2). Creation failure emits no choice;
