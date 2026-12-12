@@ -5,6 +5,8 @@ TAG=b'QRBUSY02'
 HOOKS=(0x3a0c,0x3e38)
 
 def remove_patch(data):
+ from patch_thumbnail_publish import remove_patch as remove_publish
+ data=remove_publish(data)
  end=32+struct.unpack_from('>I',data,28)[0]*4
  tag=data[end-12:end-4]
  if tag not in (b'QRBUSY01',TAG):return data
@@ -16,6 +18,8 @@ def remove_patch(data):
  return bytes(out)
 
 def patch(data,assembler='/tmp/avs-search-vasm/vasmm68k_mot'):
+ from patch_thumbnail_publish import remove_patch as remove_publish
+ if remove_publish(data)!=data:return data # already wrapped around QRBUSY02
  end=32+struct.unpack_from('>I',data,28)[0]*4
  if data[end-12:end-4]==TAG:return data
  data=remove_patch(data);end=32+struct.unpack_from('>I',data,28)[0]*4
