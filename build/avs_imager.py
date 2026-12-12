@@ -1502,8 +1502,8 @@ def main():
     parser.add_argument("-o", "--out-dir", dest="out_dir", metavar="FILE", type=lambda x: util.argparse_is_dir(parser, x),  help="output directory")
     parser.add_argument("--no-build-cache", action="store_true", help="build directly without reading or saving reusable build trees")
     parser.add_argument("--incremental", action="store_true", help="prepare a transactional incremental Amiberry image update")
-    parser.add_argument("--image-size-bytes", type=int, default=15_800_000_000,
-                        help="maximum whole-image size in decimal bytes (default: 15.8 GB; 0 sizes to payload)")
+    parser.add_argument("--image-size-bytes", type=int, default=15_830_000_000,
+                        help="maximum whole-image size in decimal bytes (default: 15.83 GB; 0 sizes to payload)")
     parser.add_argument("--boot-extra-bytes", type=int, default=0,
                         help="additional mandatory DH0 reserve in decimal bytes (default: 0; fixed-size images may reclaim optional reserve space)")
     base_source = parser.add_mutually_exclusive_group()

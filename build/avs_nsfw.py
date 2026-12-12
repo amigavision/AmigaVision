@@ -48,9 +48,10 @@ def make_screenshot_options(avs_path, collection):
     shutil.copyfile('data/img/NSFW.iff', saved / 'Placeholder.iff')
     options = root / 'Options.avs'
     options.mkdir(exist_ok=True)
-    for suffix in ('.run', '.txt'):
-        (options / (PREVIEW_OPTIONS['Remove'] + suffix)).unlink(missing_ok=True)
-        shutil.copyfile(saved / ('Restore' + suffix), options / (PREVIEW_OPTIONS['Restore'] + suffix))
+    # Temporarily hide preview toggles while restoration needs extra disk space.
+    for label in PREVIEW_OPTIONS.values():
+        for suffix in ('.run', '.txt'):
+            (options / (label + suffix)).unlink(missing_ok=True)
 
 
 def write_screenshot_scripts(data_path, collection):

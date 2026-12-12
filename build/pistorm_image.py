@@ -21,6 +21,7 @@ from artifact_checksums import write_checksums
 import xz_reuse
 
 ROOT = Path(__file__).resolve().parent.parent
+BOOT_PARTITION_MIB = 33  # Converter minimum; Emu68 + a 1 MiB ROM fit with ample room.
 REV = '64839e73a2e9bc694abfa7a3008129296cf8b194'
 ASSETS = {
     'hdf2emu68-source.zip': (f'https://github.com/PiStorm/hdf2emu68/archive/{REV}.zip', 'bcab2c71359fca0e3c9a3cbc7a1b5729f1aeb3660a2d2f018c8ace0994943fa7'),
@@ -496,7 +497,7 @@ def main():
         prefix = work / 'boot-prefix.img'
         print('Creating Emu68 boot prefix...', flush=True)
         with timed_step('assemble PiStorm boot prefix'):
-            subprocess.run([str(converter), str(candidate), '-fatsize', '64', '-fatdir', str(boot),
+            subprocess.run([str(converter), str(candidate), '-fatsize', str(BOOT_PARTITION_MIB), '-fatdir', str(boot),
                             '-output', str(prefix), '-prefix-only'], check=True)
         if args.skip_archive:
             write_raw_image(prefix, candidate, boot, args.output)
