@@ -180,7 +180,7 @@ body:
  dc.b 'press space or return on your keyboard, or select',10
  dc.b '"Yes, I can see this" with your mouse.',10,10
  dc.b 'If not, 15kHz CRT mode continues in 30 seconds.',0
-gadgets: dc.b 'Yes, I can see this text',0
+gadgets: dc.b 'Yes, I can see this',0
 dos_name: dc.b 'dos.library',0
 intuition_name: dc.b 'intuition.library',0
 lowlevel_name: dc.b 'lowlevel.library',0
