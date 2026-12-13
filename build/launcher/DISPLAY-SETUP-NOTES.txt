@@ -8,7 +8,7 @@ for controller or keyboard Left/Right. Mouse gadgets work normally too.
 API reference: https://d0.se/autodocs/intuition.library/SysReqHandler
 
 Left chooses Digital: Emulator/HDMI/MiSTer (outputs 31); Right chooses
-Analog: Scaler/15kHz/MiSTer (outputs 15). Both controller ports are accepted;
+Analog: Scaler/15kHz/MiSTer (outputs 15). Controller port 1 is accepted;
 mouse coordinates are excluded. A neutral state is required first so a held
 boot-time direction does not choose accidentally. Opposing directions are
 ignored. The loop yields with Delay(2). Creation failure emits no choice;
@@ -18,11 +18,13 @@ Rebuild from the repository root:
 /tmp/avs-search-vasm/vasmm68k_mot -quiet -m68000 -Fhunkexe \
   -o configs/Layers/Base/DH0/C/avs-display-setup build/launcher/display_setup.s
 
+The original selector source and binary are retained, but startup now uses
+the visibility confirmation below instead of the Digital/Analog question.
 Startup loads the monitors, then executes S:avs-launcher-display-setup before
-opening AVS. A valid ENVARC:Prefs/AVSLauncherFrequency skips the requester.
-Missing or invalid preferences prompt. A choice is saved only after its
-background was successfully applied. Failures leave the safe 15kHz default
-and no saved first-boot choice. Options uses the same system-disk preference.
+opening AVS. A valid ENVARC:Prefs/AVSLauncherFrequency restores that choice.
+Missing or invalid preferences try 31kHz with a timed visibility confirmation.
+A choice is saved only after its background was successfully applied.
+Options uses the same system-disk preference.
 Nothing reads or writes Saves:AVSLauncherFrequency. ENVARC is normally
 SYS:Prefs/Env-Archive, on the Amiga system drive. Builds remove any inherited
 frequency preference so a newly installed system image always asks again.
@@ -36,3 +38,26 @@ Tests: test_display_setup_68k.py executes the shipped binary with modeled
 library calls for Left/Right, held-input release, conflicting directions,
 keyboard arrows, mouse gadgets, missing lowlevel and requester failure.
 Full image, emulator and real-controller validation remain to be done.
+
+31kHz safety confirmation
+------------------------
+avs-display-confirm opens a separate 640x432 DBLPAL screen using the same
+display ID as the 31kHz launcher, then opens a visibility confirmation requester on that screen.
+It outputs 31 on "Yes, I can see this text", a released-then-pressed controller button (port 1),
+Space, Return or keypad Enter. After 30 seconds without confirmation it
+closes the screen and outputs 15. Screen/window/requester failures also
+fall back; missing lowlevel.library still permits the mouse confirmation gadget.
+The original display is restored before the selected launcher opens.
+
+avs-launcher-frequency checks first-boot and explicit 31kHz selections.
+Timeout/failure applies and saves 15kHz. Startup trusts a saved 31kHz choice
+and restores its confirmation marker in ENV: without prompting again.
+The 31kHz option clears that marker to check an explicit selection again.
+Both first-boot setup and the 31kHz option persist the resulting choice,
+never an unconfirmed 31kHz choice.
+ECS/medium-only paths do not call this helper.
+
+Build (substitute your vasm path):
+vasmm68k_mot -quiet -m68000 -Fhunkexe \
+  -o configs/Layers/Base/DH0/C/avs-display-confirm build/launcher/display_confirm.s
+Test: python build/launcher/test_display_confirm_68k.py (requires machine68k).

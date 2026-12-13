@@ -1,0 +1,189 @@
+; Confirm the actual 31kHz display, with a timed safe fallback to 15kHz.
+; Build: vasm -m68000 -Fhunkexe -o avs-display-confirm display_confirm.s
+start:
+ movem.l d2-d7/a2-a6,-(sp)
+ suba.l a4,a4
+ suba.l a5,a5
+ suba.l a2,a2
+ moveq #-1,d6
+ move.l 4.w,a6
+ lea dos_name(pc),a1
+ moveq #0,d0
+ jsr -552(a6)
+ move.l d0,a4
+ tst.l d0
+ beq finish
+ lea intuition_name(pc),a1
+ moveq #36,d0
+ jsr -552(a6)
+ move.l d0,a5
+ tst.l d0
+ beq output_answer
+ lea lowlevel_name(pc),a1
+ moveq #37,d0
+ jsr -552(a6)
+ move.l d0,a2 ; optional: mouse/standard requester keys remain usable
+ move.l a5,a6
+ suba.l a0,a0
+ lea screen_tags(pc),a1
+ jsr -612(a6) ; OpenScreenTagList: test the launcher's actual DBLPAL mode
+ lea screen_ptr(pc),a0
+ move.l d0,(a0)
+ tst.l d0
+ beq fallback
+ lea window_screen(pc),a0
+ move.l d0,(a0)
+ suba.l a0,a0
+ lea window_tags(pc),a1
+ jsr -606(a6)
+ lea window_ptr(pc),a0
+ move.l d0,(a0)
+ tst.l d0
+ beq fallback
+ move.l d0,a0
+ lea easy(pc),a1
+ suba.l a3,a3
+ moveq #0,d0
+ jsr -594(a6)
+ move.l d0,d7
+ cmp.l #1,d0
+ bls fallback
+ move.w #750,d3 ; 750 * Delay(2) = 30 seconds (DOS ticks are 50 Hz)
+ moveq #0,d2 ; filter transient controller button detection
+ moveq #0,d4 ; controller must be released before a press can confirm
+ moveq #0,d5 ; keyboard must be released too
+poll:
+ move.l a5,a6
+ move.l d7,a0
+ suba.l a1,a1
+ moveq #0,d0
+ jsr -600(a6)
+ tst.l d0
+ bpl confirmed ; the single OK gadget may return zero
+ move.l a2,d0
+ beq pause
+ move.l a2,a6
+ moveq #1,d0
+ jsr -30(a6)
+ move.l d0,d1
+ and.l #$f0000000,d1
+ cmp.l #$10000000,d1
+ beq buttons
+ cmp.l #$30000000,d1
+ beq buttons
+ moveq #0,d0
+buttons:
+ and.l #$00fe0000,d0
+ beq released
+ tst.l d4
+ beq keyboard
+ addq.w #1,d2
+ cmp.w #3,d2
+ bhs confirmed
+ bra keyboard
+released:
+ moveq #1,d4
+ moveq #0,d2
+keyboard:
+ jsr -48(a6)
+ and.l #$ffff,d0
+ cmp.l #$40,d0 ; space
+ beq key_pressed
+ cmp.l #$44,d0 ; return
+ beq key_pressed
+ cmp.l #$43,d0 ; numeric keypad enter
+ beq key_pressed
+ moveq #1,d5
+ bra pause
+key_pressed:
+ tst.l d5
+ bne confirmed
+pause:
+ move.l a4,a6
+ moveq #2,d1
+ jsr -198(a6)
+ subq.w #1,d3
+ bne poll
+ moveq #15,d6
+ bra close_request
+confirmed:
+ moveq #31,d6
+close_request:
+ move.l a5,a6
+ move.l d7,a0
+ jsr -372(a6)
+fallback:
+ cmp.l #31,d6
+ beq close_test_screen
+ moveq #15,d6
+close_test_screen:
+ move.l a5,a6
+ move.l window_ptr(pc),d0
+ beq close_test_display
+ move.l d0,a0
+ jsr -72(a6)
+close_test_display:
+ move.l screen_ptr(pc),d0
+ beq output_answer
+ move.l d0,a0
+ jsr -66(a6)
+output_answer:
+ cmp.l #31,d6
+ beq output_31
+ lea answer_15(pc),a0
+ bra write_answer
+output_31:
+ lea answer_31(pc),a0
+write_answer:
+ move.l a0,d2
+ move.l a4,a6
+ jsr -60(a6) ; Output, inherited stdout can be captured by Execute
+ move.l d0,d1
+ moveq #3,d3
+ jsr -48(a6) ; Write
+finish:
+ move.l 4.w,a6
+ move.l a2,d0
+ beq close_intuition
+ move.l a2,a1
+ jsr -414(a6)
+close_intuition:
+ move.l a5,d0
+ beq close_dos
+ move.l a5,a1
+ jsr -414(a6)
+close_dos:
+ move.l a4,d0
+ beq done
+ move.l a4,a1
+ jsr -414(a6)
+done:
+ movem.l (sp)+,d2-d7/a2-a6
+ moveq #0,d0
+ rts
+screen_tags:
+ dc.l $80000032,$000a9004 ; SA_DisplayID, same mode as Background-31kHz.iff
+ dc.l $80000023,640,$80000024,432,$80000025,2
+ dc.l 0,0
+window_tags:
+ dc.l $80000070
+window_screen: dc.l 0 ; WA_CustomScreen
+ dc.l $80000066,1,$80000067,1 ; WA_Width, WA_Height
+ dc.l 0,0
+screen_ptr: dc.l 0
+window_ptr: dc.l 0
+easy: dc.l 20,0,title,body,gadgets
+title: dc.b 'Confirm Display Visibility',0
+body:
+ dc.b 'If you can see this on the displays you intend to use',10
+ dc.b 'AmigaVision with, press a button on your controller,',10
+ dc.b 'press space or return on your keyboard, or select',10
+ dc.b '"Yes, I can see this" with your mouse.',10,10
+ dc.b 'If not, 15kHz CRT mode continues in 30 seconds.',0
+gadgets: dc.b 'Yes, I can see this text',0
+dos_name: dc.b 'dos.library',0
+intuition_name: dc.b 'intuition.library',0
+lowlevel_name: dc.b 'lowlevel.library',0
+answer_15: dc.b '15',10
+answer_31: dc.b '31',10
+ even

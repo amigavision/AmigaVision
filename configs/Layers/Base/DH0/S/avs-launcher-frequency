@@ -13,7 +13,24 @@ if "$AVSLauncherFrequency" EQ "31"
     echo "15" >ENV:AVSLauncherFrequency
     skip DONE
   endif
-  copy >NIL: AVS:Background-31kHz.iff AVS:AmigaVisionBG.iff
+  ; Confirm new 31kHz selections; startup trusts the saved confirmed choice.
+  if NOT exists ENV:AVSLauncher31Confirmed
+    set avsconfirm `C:avs-display-confirm`
+    if "$avsconfirm" EQ "31"
+      echo "1" >ENV:AVSLauncher31Confirmed
+    else
+      echo "15" >ENV:AVSLauncherFrequency
+      if NOT exists ENVARC:Prefs
+        makedir ENVARC:Prefs
+      endif
+      echo "15" >ENVARC:Prefs/AVSLauncherFrequency
+    endif
+  endif
+  if "$AVSLauncherFrequency" EQ "31"
+    copy >NIL: AVS:Background-31kHz.iff AVS:AmigaVisionBG.iff
+  else
+    copy >NIL: AVS:Background-15kHz.iff AVS:AmigaVisionBG.iff
+  endif
 else
   copy >NIL: AVS:Background-15kHz.iff AVS:AmigaVisionBG.iff
 endif

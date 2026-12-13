@@ -13,23 +13,22 @@ if exists ENVARC:Prefs/AVSLauncherFrequency
     skip RESTORE
   endif
 endif
-set avsdisplay `C:avs-display-setup`
-if "$avsdisplay" EQ "15"
-  skip SELECTED
-endif
-if NOT "$avsdisplay" EQ "31"
-  skip DONE
-endif
-LAB SELECTED
+; Try the actual 31kHz display instead of asking users to identify their hardware.
+; The original C:avs-display-setup selector is retained but no longer used here.
+set avsdisplay "31"
 echo "$avsdisplay" >ENV:AVSLauncherFrequency
 execute S:avs-launcher-frequency
 if exists ENV:AVSLauncherFrequencyApplied
   if NOT exists ENVARC:Prefs
     makedir ENVARC:Prefs
   endif
-  echo "$avsdisplay" >ENVARC:Prefs/AVSLauncherFrequency
+  echo "$AVSLauncherFrequency" >ENVARC:Prefs/AVSLauncherFrequency
 endif
 skip DONE
 LAB RESTORE
 echo "$avsdisplay" >ENV:AVSLauncherFrequency
+; The saved 31kHz choice was already confirmed; do not ask on later boots.
+if "$avsdisplay" EQ "31"
+  echo "1" >ENV:AVSLauncher31Confirmed
+endif
 LAB DONE
