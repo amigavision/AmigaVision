@@ -15,6 +15,7 @@ Environment:
 
 --build-all reuses existing main, ECS, and Mini images, builds missing images,
 and prepares listings before packaging all distributions.
+Existing release output files are skipped, including their image preparation.
 Image generation uses the configured AVSDEST, AVSTEMP, and build-cache paths.
 Packaging staging, scratch images, and compressed releases use the output drive.
 It asks only for the version and output directory at the start.
@@ -178,7 +179,7 @@ if [[ "$build_all" == true ]]; then
     local status=$?
     trap - EXIT
     printf 'Removing distro build workspace: %s\n' "$work_dir"
-    if ! rm -rf -- "$work_dir"; then
+    if ! python3 -c 'import sys; sys.path.insert(0, "build"); from package_distros import cleanup_stage_dir; cleanup_stage_dir(sys.argv[1])' "$work_dir"; then
       printf 'error: could not remove distro build workspace: %s\n' "$work_dir" >&2
       status=1
     fi
@@ -215,17 +216,32 @@ if [[ "$build_all" == true ]]; then
   wants_package() {
     [[ -z "$only_packages" || ",$only_packages," == *",$1,"* ]]
   }
-  if wants_package mister || wants_package emulators || wants_package amiga || wants_package pi || wants_package pistorm-aga; then
+  needs_package() {
+    wants_package "$1" || return 1
+    local filename
+    case "$1" in
+      amiga) filename="AmigaVision-Amiga-$date_stamp.img.xz" ;;
+      amiga-ecs) filename="AmigaVision-Amiga-ECS-$date_stamp.img.xz" ;;
+      pi) filename="AmigaVision-RPi-$date_stamp.img.xz" ;;
+      pistorm-aga) filename="AmigaVision-PiStormAGA-$date_stamp.img.xz" ;;
+      pistorm-ecs) filename="AmigaVision-PiStormECS-$date_stamp.img.xz" ;;
+      mister) filename="AmigaVision-MiSTer-$date_stamp.7z" ;;
+      emulators) filename="AmigaVision-Emulators-$date_stamp.7z" ;;
+      mini) filename="AmigaVision-Mini-$date_stamp.7z" ;;
+    esac
+    [[ ! -f "$output_dir/$filename" ]]
+  }
+  if needs_package mister || needs_package emulators || needs_package amiga || needs_package pi || needs_package pistorm-aga; then
     ensure_image "$main_hdf" AmigaVision.hdf image main_hdf
   fi
-  if wants_package amiga-ecs || wants_package pistorm-ecs; then
+  if needs_package amiga-ecs || needs_package pistorm-ecs; then
     ensure_image "$ecs_hdf" AmigaVision-ECS.hdf ecs-image ecs_hdf
   fi
-  if wants_package mini; then
+  if needs_package mini; then
     ensure_image "$mini_hdf" AmigaVision-Mini.hdf mini-image mini_hdf
   fi
-  if wants_package mister || wants_package emulators; then
-    "${MAKE:-make}" listings "DISTRO_DATE=$date_stamp" "DISTRO_OUT=$output_dir" \
+  if needs_package mister || needs_package emulators; then
+    "${MAKE:-make}" distro-listings "DISTRO_DATE=$date_stamp" "DISTRO_OUT=$output_dir" \
       "DISTRO_LISTINGS_DIR=$work_dir/listings"
   fi
   # Image building above keeps its native workspace/cache settings. Only the

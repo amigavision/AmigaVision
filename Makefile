@@ -295,6 +295,18 @@ sync-images:
 	$(call print-start-time)
 	@pipenv run python build/sync_missing_images.py --fetch-lemon-interactive --apply
 
+# Packaging must also work when an existing HDF is reused without its workspace.
+.PHONY: distro-listings
+distro-listings:
+	$(call print-start-time)
+	@set -e; \
+	workspace=$$(mktemp -d /tmp/amigavision-listings.XXXXXX); \
+	trap 'rm -rf "$$workspace"' EXIT; \
+	pipenv run build/avs_imager.py $(BASE_IMAGE_ARGS) -c configs/AmigaVision.yaml --all-games --all-demoscene --only-avs-tree --no-build-cache --temp-dir "$$workspace/tree"; \
+	$(PYTHON) build/generate_listings.py "$$workspace/tree/DH1/AVS-MedRes" "$$workspace/listings"; \
+	mkdir -p "$(subst ",,${DISTRO_LISTINGS_DIR})"; \
+	cp "$$workspace/listings/games.txt" "$$workspace/listings/demos.txt" "$(subst ",,${DISTRO_LISTINGS_DIR})/"
+
 listings:
 	$(call print-start-time)
 	@$(MAKE_LISTINGS_CMD)

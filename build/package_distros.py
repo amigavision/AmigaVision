@@ -951,6 +951,23 @@ def preflight_hdfs(args, packages):
 def main():
     args = parse_args()
     packages = selected_packages(args)
+    skipped = set()
+    if args.package == "all":
+        output_dir = Path(normalize_path(args.output_dir)).resolve()
+        for package in packages:
+            extension = ".img.xz" if package in {"amiga", "amiga-ecs", "pi", "pistorm-aga", "pistorm-ecs"} else ".7z"
+            prefix = PLATFORM_DIRECTORIES[package]
+            if package == "cd32-mister":
+                prefix = "!" + prefix
+                extension = ".zip"
+            output = output_dir / f"{prefix}-{args.date_stamp}{extension}"
+            if output.is_file():
+                log_step(f"Skipping package: {package}; output already exists: {output}")
+                skipped.add(package)
+        packages = [package for package in packages if package not in skipped]
+        if not packages:
+            log_step("All selected distro outputs already exist; nothing to build")
+            return 0
     try:
         preflight_hdfs(args, packages)
     except InspectionError as exc:
@@ -1004,6 +1021,7 @@ def main():
                 if (getattr(args, "only", None) and not args.no_xz_reuse and
                         getattr(args, "amiga_xz_preset", XZ_PRESET) == 1 and
                         package in {"pi", "pistorm-aga", "pistorm-ecs"} and
+                        ("amiga-ecs" if package == "pistorm-ecs" else "amiga") not in skipped and
                         (package == "pistorm-ecs") not in args._xz_seeds):
                     raise ValueError("Required xz seed was not created; skipping dependent package in selected run")
                 if package == "cd32-mister":

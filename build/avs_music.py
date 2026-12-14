@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 import shutil
 import textwrap
+import unicodedata
 
 
 def amiga_quote(value):
@@ -29,14 +30,16 @@ def install_music(launcher, data, content, *, copy_tracks=True):
         shutil.rmtree(destination, ignore_errors=True)
         destination.mkdir(parents=True)
     for track in tracks:
-        stem = track.stem
+        # macOS may return decomposed accents; Amiga scripts need Latin-1.
+        name = unicodedata.normalize('NFC', track.name)
+        stem = Path(name).stem
         match = re.fullmatch(r'(.+) \((.+)\)', stem)
         title, artist = match.groups() if match else (stem, '')
         # Full title/artist stay in the information panel and Favorites metadata.
         label = title[:30].rstrip()
         if (category / (label + '.run')).exists():
             raise ValueError(f'Duplicate music menu label: {label}')
-        runtime = 'DH1:Music/AmigaVision Favorites/' + track.name
+        runtime = 'DH1:Music/AmigaVision Favorites/' + name
         script = ('; AmigaVision music: Escape returns to the launcher\n'
                   'DH1:Players/CompoPlayer/CoP ' + amiga_quote(runtime)
                   + ' "DH1:Players/CompoPlayer/AmigaVision.ilbm"\n')
@@ -47,6 +50,6 @@ def install_music(launcher, data, content, *, copy_tracks=True):
             '\n'.join(line.center(48).rstrip() for line in lines) + '\n', encoding='latin-1')
         (category / (label + '.tmd')).write_text(title + '\nMusic', encoding='latin-1')
         if copy_tracks:
-            shutil.copyfile(track, destination / track.name)
+            shutil.copyfile(track, destination / name)
     print(f' > Music: {len(tracks)} AmigaVision Favorites')
     return len(tracks)
