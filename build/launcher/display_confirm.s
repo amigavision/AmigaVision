@@ -14,7 +14,7 @@ start:
  tst.l d0
  beq finish
  lea intuition_name(pc),a1
- moveq #36,d0
+ moveq #39,d0 ; SA_LikeWorkbench is supported from V39.
  jsr -552(a6)
  move.l d0,a5
  tst.l d0
@@ -26,7 +26,7 @@ start:
  move.l a5,a6
  suba.l a0,a0
  lea screen_tags(pc),a1
- jsr -612(a6) ; OpenScreenTagList: test the launcher's actual DBLPAL mode
+ bsr center_screen ; Use the launcher's centered DBLPAL viewport and clip.
  lea screen_ptr(pc),a0
  move.l d0,(a0)
  tst.l d0
@@ -48,6 +48,26 @@ start:
  move.l d0,d7
  cmp.l #1,d0
  bls fallback
+ ; EasyRequest centers relative to its parent. Also explicitly center the
+ ; resulting window inside our 640x432 bitmap, independent of OS defaults.
+ move.l d7,a0
+ moveq #0,d0
+ move.w 8(a0),d0 ; Window.Width
+ neg.l d0
+ add.l #640,d0
+ asr.l #1,d0
+ move.w 4(a0),d1 ; Window.LeftEdge
+ ext.l d1
+ sub.l d1,d0
+ moveq #0,d1
+ move.w 10(a0),d1 ; Window.Height
+ neg.l d1
+ add.l #432,d1
+ asr.l #1,d1
+ move.w 6(a0),d2 ; Window.TopEdge
+ ext.l d2
+ sub.l d2,d1
+ jsr -168(a6) ; MoveWindow (relative deltas)
  move.w #750,d3 ; 750 * Delay(2) = 30 seconds (DOS ticks are 50 Hz)
  moveq #0,d2 ; filter transient controller button detection
  moveq #0,d4 ; controller must be released before a press can confirm
@@ -162,13 +182,14 @@ done:
  moveq #0,d0
  rts
 screen_tags:
- dc.l $80000032,$000a9004 ; SA_DisplayID, same mode as Background-31kHz.iff
- dc.l $80000023,640,$80000024,432,$80000025,2
+ dc.l $80000023,640,$80000024,432
+ dc.l $80000047,1 ; SA_LikeWorkbench: inherit OS palette, pens, font and depth.
+ dc.l $80000032,$000a9004 ; Same tag layout and mode as the launcher.
  dc.l 0,0
 window_tags:
  dc.l $80000070
 window_screen: dc.l 0 ; WA_CustomScreen
- dc.l $80000066,1,$80000067,1 ; WA_Width, WA_Height
+ dc.l $80000066,640,$80000067,432 ; Parent covers the visible bitmap.
  dc.l 0,0
 screen_ptr: dc.l 0
 window_ptr: dc.l 0
@@ -187,3 +208,4 @@ lowlevel_name: dc.b 'lowlevel.library',0
 answer_15: dc.b '15',10
 answer_31: dc.b '31',10
  even
+ include "build/launcher/screen_center.s"
