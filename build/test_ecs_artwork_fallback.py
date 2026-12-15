@@ -30,6 +30,8 @@ class ArtworkFallbackTests(unittest.TestCase):
 
     def image(self, entry_id, suffix=".iff"):
         root = Path("data/img/qr" if suffix == "-qr.iff" else "data/img")
+        # Menu generation copies artwork without decoding it, so distinct markers
+        # identify the selected source without adding binary IFF fixtures.
         content = (entry_id + suffix).encode()
         (root / (entry_id + suffix)).write_bytes(content)
         return content
@@ -38,7 +40,6 @@ class ArtworkFallbackTests(unittest.TestCase):
         self.collection = EntryCollection()
         self.collection.by_id[self.entry["id"]] = self.entry
         self.base = Path(make_entry(self.collection, "AVS", self.entry, "AVS/Games.avs"))
-        # The menu builder copies bytes; image decoding/conversion is a later step.
         return {path.name[len(self.base.name):]: path.read_bytes()
                 for path in self.base.parent.glob(self.base.name + "*.iff")}
 
