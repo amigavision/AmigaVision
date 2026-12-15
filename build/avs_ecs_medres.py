@@ -64,7 +64,9 @@ def build_launcher(source, destination, cache=None, jobs=None):
     assets = []
     unique = {}
     for path in sorted(destination.rglob('*.iff')):
-        skin = path.name.startswith('skin-') or path.stem.lower().endswith(('-qr', '-qr2'))
+        if path.stem.lower().endswith(('-qr', '-qr2')):
+            continue  # Keep the cloned one-plane QR mask intact for zoom.
+        skin = path.name.startswith('skin-')
         digest = hashlib.sha256(identity + bytes([skin]) + path.read_bytes()).hexdigest()
         cached = cache/(digest+'.iff')
         assets.append((cached, path))
