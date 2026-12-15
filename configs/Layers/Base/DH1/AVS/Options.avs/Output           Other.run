@@ -1,0 +1,6 @@
+echo "other" >ENV:AVSResolutionSetup
+if NOT exists ENVARC:Prefs
+  makedir ENVARC:Prefs
+endif
+echo "other" >ENVARC:Prefs/AVSResolutionSetup
+execute "Data:AVS/Options.avs/MiSTer Overscale Disable.run"

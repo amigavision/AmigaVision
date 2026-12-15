@@ -6,10 +6,6 @@ if NOT "$avschoice" EQ "1"
   skip DONE
 endif
 echo "31" >ENV:AVSLauncherFrequency
-; An explicit mode change must confirm visibility again.
-if exists ENV:AVSLauncher31Confirmed
-  delete >NIL: ENV:AVSLauncher31Confirmed
-endif
 execute S:avs-launcher-frequency
 if exists ENV:AVSLauncherFrequencyApplied
   if NOT exists ENVARC:Prefs

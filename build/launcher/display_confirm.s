@@ -23,6 +23,7 @@ start:
  moveq #37,d0
  jsr -552(a6)
  move.l d0,a2 ; optional: mouse/standard requester keys remain usable
+ bsr load_dialog_font
  move.l a5,a6
  suba.l a0,a0
  lea screen_tags(pc),a1
@@ -162,6 +163,7 @@ write_answer:
  moveq #3,d3
  jsr -48(a6) ; Write
 finish:
+ bsr close_dialog_font
  move.l 4.w,a6
  move.l a2,d0
  beq close_intuition
@@ -181,10 +183,57 @@ done:
  movem.l (sp)+,d2-d7/a2-a6
  moveq #0,d0
  rts
+; Use AV-Base's Small/14 font without replacing global font preferences.
+; Preload the disk font so Intuition's SA_Font can find it through OpenFont.
+load_dialog_font:
+ move.l 4.w,a6
+ lea graphics_name(pc),a1
+ moveq #0,d0
+ jsr -552(a6)
+ lea graphics_ptr(pc),a0
+ move.l d0,(a0)
+ beq font_ready
+ lea diskfont_name(pc),a1
+ moveq #0,d0
+ jsr -552(a6)
+ lea diskfont_ptr(pc),a0
+ move.l d0,(a0)
+ beq font_ready
+ move.l d0,a6
+ lea font_attr(pc),a0
+ jsr -30(a6) ; OpenDiskFont
+ lea font_ptr(pc),a0
+ move.l d0,(a0)
+ beq font_ready
+ lea font_tag(pc),a0
+ move.l #$8000002b,(a0) ; SA_Font; otherwise TAG_IGNORE keeps the OS fallback
+font_ready:
+ rts
+close_dialog_font:
+ move.l font_ptr(pc),d0
+ beq close_diskfont
+ move.l graphics_ptr(pc),a6
+ move.l d0,a1
+ jsr -78(a6) ; CloseFont, after the screen has released its reference
+close_diskfont:
+ move.l 4.w,a6
+ move.l diskfont_ptr(pc),d0
+ beq close_graphics
+ move.l d0,a1
+ jsr -414(a6)
+close_graphics:
+ move.l graphics_ptr(pc),d0
+ beq font_closed
+ move.l d0,a1
+ jsr -414(a6)
+font_closed:
+ rts
 screen_tags:
  dc.l $80000023,640,$80000024,432
  dc.l $80000047,1 ; SA_LikeWorkbench: inherit OS palette, pens, font and depth.
  dc.l $80000032,$000a9004 ; Same tag layout and mode as the launcher.
+font_tag:
+ dc.l 1,font_attr ; TAG_IGNORE until the font is successfully loaded
  dc.l 0,0
 window_tags:
  dc.l $80000070
@@ -193,6 +242,12 @@ window_screen: dc.l 0 ; WA_CustomScreen
  dc.l 0,0
 screen_ptr: dc.l 0
 window_ptr: dc.l 0
+graphics_ptr: dc.l 0
+diskfont_ptr: dc.l 0
+font_ptr: dc.l 0
+font_attr: dc.l font_name
+ dc.w 14
+ dc.b 0,$42 ; normal style, diskfont/designed flags
 easy: dc.l 20,0,title,body,gadgets
 title: dc.b 'Confirm Display Visibility',0
 body:
@@ -205,6 +260,9 @@ gadgets: dc.b 'Yes, I can see this',0
 dos_name: dc.b 'dos.library',0
 intuition_name: dc.b 'intuition.library',0
 lowlevel_name: dc.b 'lowlevel.library',0
+graphics_name: dc.b 'graphics.library',0
+diskfont_name: dc.b 'diskfont.library',0
+font_name: dc.b 'Small.font',0
 answer_15: dc.b '15',10
 answer_31: dc.b '31',10
  even

@@ -308,6 +308,13 @@ def reuse_reason(image, state, plan, force=False):
     return None
 
 
+def boot_changes(previous, current):
+    """Boot code changes need a fresh image during startup/UI development."""
+    return sorted(path for path in previous.keys() | current.keys()
+                  if path.startswith(('DH0/C/', 'DH0/S/'))
+                  and previous.get(path) != current.get(path))
+
+
 def copy_file(source, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     r = subprocess.run(['cp', '-c', str(source), str(target)],
@@ -461,6 +468,10 @@ def update_locked(workspace, image, plan, emulator, force):
           f"in {format_duration(perf_counter() - start)}", flush=True)
     plan['minimum_partitions'] = minimum_partitions(current, plan['partitions'])
     reason = reuse_reason(image, state, plan, force)
+    if reason is None:
+        changed = boot_changes(state['entries'], current)
+        if changed:
+            reason = 'boot programs or startup scripts changed: ' + ', '.join(changed)
     remove, selected = changes(state['entries'], current) if reason is None else ([], sorted(current))
     if reason is None:
         try:

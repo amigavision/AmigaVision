@@ -1,0 +1,65 @@
+; One-time HDMI output group. Actual HDMI timings come from the matching INI.
+if NOT exists Data:AVS/Background-31kHz.iff
+  skip DONE
+endif
+if exists ENVARC:Prefs/AVSResolutionSetup
+  set avsresolution `type ENVARC:Prefs/AVSResolutionSetup`
+  ; Preserve choices from the original two-button dialog without prompting again.
+  if "$avsresolution" EQ "HD"
+    set avsresolution "1080"
+  endif
+  if "$avsresolution" EQ "OT"
+    set avsresolution "other"
+  endif
+  if "$avsresolution" EQ "1080"
+    skip RESTORE
+  endif
+  if "$avsresolution" EQ "1200"
+    skip RESTORE
+  endif
+  if "$avsresolution" EQ "1440"
+    skip RESTORE
+  endif
+  if "$avsresolution" EQ "1600"
+    skip RESTORE
+  endif
+  if "$avsresolution" EQ "other"
+    skip RESTORE
+  endif
+endif
+set avsresolution `C:avs-resolution-setup`
+if "$avsresolution" EQ "other"
+  set avsoption "Data:AVS/Options.avs/MiSTer Overscale Disable.run"
+  skip APPLY
+endif
+if "$avsresolution" EQ "1080"
+  skip ENABLE
+endif
+if "$avsresolution" EQ "1200"
+  skip ENABLE
+endif
+if "$avsresolution" EQ "1440"
+  skip ENABLE
+endif
+if "$avsresolution" EQ "1600"
+  skip ENABLE
+endif
+; Failed requester or unknown result: leave settings and preference untouched.
+skip DONE
+LAB ENABLE
+set avsoption "Data:AVS/Options.avs/MiSTer Overscale Enable.run"
+LAB APPLY
+if NOT exists "$avsoption"
+  skip DONE
+endif
+echo "$avsresolution" >ENV:AVSResolutionSetup
+execute "$avsoption"
+if NOT exists ENVARC:Prefs
+  makedir ENVARC:Prefs
+endif
+echo "$avsresolution" >ENVARC:Prefs/AVSResolutionSetup
+skip DONE
+LAB RESTORE
+; Restore the profile, but respect later manual overscale changes.
+echo "$avsresolution" >ENV:AVSResolutionSetup
+LAB DONE

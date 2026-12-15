@@ -155,6 +155,10 @@ retain their existing PAL/NTSC-only display handling.
 
 ### MiSTer capture defaults
 
+For other output sizes and the one-time resolution selector, see
+[MiSTer output profiles](../configs/MiSTer-Video-Profiles.md). The following
+settings describe the unchanged 1080p baseline.
+
 The shipped `Amiga_vadjust.dat` files and the no-argument `avs-vadjust` reset
 use the hardware-verified profile, including the standard-mode positioning
 and the separate square PAL 5× edge alignment. Keep the Amiga core on custom
@@ -204,9 +208,10 @@ state. Interlace and DBLPAL/DBLNTSC are independent of this toggle: they keep
 their calibrated captures and half-step exceptions. The 432-line launcher
 therefore remains 2.5× at 1080p even with PAL overscale disabled.
 
-These capture envelopes are optimized for 1080p. MiSTer fits their configured
-integer/half-integer scale to other output resolutions; this is not an
-adaptive per-display crop optimizer. Mode 0 fits the available height without
+These baseline capture envelopes are optimized for 1080p. For other outputs,
+use the dedicated INI and saved resolution group described above; the updated
+command translates explicit PAL5/PAL6 game windows and promotes PAL4 games
+to 5× in the 1200p/1280p group, preserving the baseline and existing shifts. Mode 0 fits the available height without
 an integer constraint, so it is not the integer-scaling default. The 40:27
 aspect setting is unchanged.
 These DBL capture dimensions are register-derived: verify all four launcher
@@ -245,7 +250,9 @@ The checked-in `configs/Layers/Base/DH0/C/avs-vadjust` binary implements the
 same defaults and game-profile calculations. The targeted native updates are
 reproducible with `build/patch_vadjust_dbl.py` and `build/patch_vadjust_pal5.py`,
 each taking the `configs/Layers/Base/DH0/C/avs-vadjust` binary as its argument.
-Source/rebuild tooling is otherwise handled separately. Check the generator and shipped tables with:
+The output-profile hook is applied last with `build/patch_vadjust_output.py`;
+its source is `build/vadjust_output.s`. Original command rebuild tooling is
+otherwise handled separately. Check the generator and shipped tables with:
 
 ```sh
 python -m unittest discover -s build -p test_vadjust.py
@@ -360,6 +367,9 @@ existing image when it has a matching successful-build manifest. Preparation
 still stages the desired complete filesystem on the Mac. The final clone hashes
 payload contents and compares protection flags and comments, ignoring timestamps.
 It copies only added/changed files and directories and removes deleted paths.
+Changes to `DH0:C` programs or `DH0:S` startup scripts force a fresh HDF,
+so experimental startup/dialog updates cannot reuse an old boot payload.
+Other payload changes retain the incremental path and existing build caches.
 If nothing changed, Amiberry is skipped entirely. Incremental preparation skips
 partition-size scans and reuses the existing boundaries. Capacity checks use the
 content manifest already collected for comparison; a full rebuild derives its

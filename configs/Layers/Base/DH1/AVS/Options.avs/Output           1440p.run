@@ -1,0 +1,6 @@
+echo "1440" >ENV:AVSResolutionSetup
+if NOT exists ENVARC:Prefs
+  makedir ENVARC:Prefs
+endif
+echo "1440" >ENVARC:Prefs/AVSResolutionSetup
+execute "Data:AVS/Options.avs/MiSTer Overscale Enable.run"

@@ -18,11 +18,12 @@ Rebuild from the repository root:
 /tmp/avs-search-vasm/vasmm68k_mot -quiet -m68000 -Fhunkexe \
   -o configs/Layers/Base/DH0/C/avs-display-setup build/launcher/display_setup.s
 
-The original selector source and binary are retained, but startup now uses
-the visibility confirmation below instead of the Digital/Analog question.
+The Digital/Analog selector opens on the existing 15kHz Workbench screen,
+using its standard OS font. It never opens a 31kHz test screen.
 Startup loads the monitors, then executes S:avs-launcher-display-setup before
 opening AVS. A valid ENVARC:Prefs/AVSLauncherFrequency restores that choice.
-Missing or invalid preferences try 31kHz with a timed visibility confirmation.
+Missing or invalid preferences show the Digital/Analog question.
+Only an explicit Digital selection enables the 31kHz launcher.
 A choice is saved only after its background was successfully applied.
 Options uses the same system-disk preference.
 Nothing reads or writes Saves:AVSLauncherFrequency. ENVARC is normally
@@ -39,25 +40,34 @@ library calls for Left/Right, held-input release, conflicting directions,
 keyboard arrows, mouse gadgets, missing lowlevel and requester failure.
 Full image, emulator and real-controller validation remain to be done.
 
-31kHz safety confirmation
-------------------------
-avs-display-confirm opens a separate 640x432 DBLPAL screen using the same
-display ID as the 31kHz launcher, then opens a visibility confirmation requester on that screen.
-It outputs 31 on "Yes, I can see this text", a released-then-pressed controller button (port 1),
-Space, Return or keypad Enter. After 30 seconds without confirmation it
-closes the screen and outputs 15. Screen/window/requester failures also
-fall back; missing lowlevel.library still permits the mouse confirmation gadget.
-The original display is restored before the selected launcher opens.
+The old display_confirm.s helper is retained for reference only; startup and
+Options do not call it. No automatic 31kHz visibility test is performed.
 
-avs-launcher-frequency checks first-boot and explicit 31kHz selections.
-Timeout/failure applies and saves 15kHz. Startup trusts a saved 31kHz choice
-and restores its confirmation marker in ENV: without prompting again.
-The 31kHz option clears that marker to check an explicit selection again.
-Both first-boot setup and the 31kHz option persist the resulting choice,
-never an unconfirmed 31kHz choice.
-ECS/medium-only paths do not call this helper.
+One-time resolution selection
+-----------------------------
+Startup executes S:avs-resolution-setup immediately after display setup,
+using the same eligibility checks on MiSTer, emulator and real-Amiga boots.
+C:avs-resolution-setup opens a five-choice Intuition requester:
+Left = 1200p/1280p, Right = Other, Up = 1440p, Down = 1600p;
+controller button / Space / Return = 1080p/4K. All mouse gadgets work too. With no selection, 1080p/4K is selected after
+30 seconds and saved through the same startup path.
+Port 1 controller inputs are neutral-armed and debounced; keyboard choices
+require release first. A held confirmation button cannot select the next choice.
 
-Build (substitute your vasm path):
+A new named choice executes the existing MiSTer Overscale Enable.run;
+Other executes MiSTer Overscale Disable.run. The result is saved in
+ENVARC:Prefs/AVSResolutionSetup and restored to ENV:AVSResolutionSetup for
+avs-vadjust on subsequent boots. Later manual overscale changes are respected.
+The old HD/OT choices restore as 1080p/Other. Requester failure saves nothing.
+New builds clear the saved choice; ECS/medium-only paths skip the dialog.
+The original display selector source and binary remain unchanged.
+
+This chooses Amiga-side capture framing; it does not edit the SD-card INI.
+Use the matching dedicated PAL/NTSC INI from configs/MiSTer-Amiga-*.ini.
+1200p and 1280p share the Amiga crop group, with separate HDMI timings.
+See configs/MiSTer-Video-Profiles.md for geometry and crop trade-offs.
+
+Build from the repository root:
 vasmm68k_mot -quiet -m68000 -Fhunkexe \
-  -o configs/Layers/Base/DH0/C/avs-display-confirm build/launcher/display_confirm.s
-Test: python build/launcher/test_display_confirm_68k.py (requires machine68k).
+  -o configs/Layers/Base/DH0/C/avs-resolution-setup build/launcher/resolution_setup.s
+Test: python build/launcher/test_resolution_setup_68k.py (requires machine68k).

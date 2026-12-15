@@ -1,0 +1,6 @@
+
+Use another output resolution and disable MiSTer overscale.
+
+The selection is remembered after reboot.
+Use the matching MiSTer.ini settings for your display.
+This option does not change the HDMI output timing.

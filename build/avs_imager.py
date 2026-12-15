@@ -1649,6 +1649,7 @@ def main():
         migrate_staged_base(amiga_boot_path)
         # A published system image must ask about its display on first boot.
         Path(amiga_boot_path, 'Prefs/Env-Archive/Prefs/AVSLauncherFrequency').unlink(missing_ok=True)
+        Path(amiga_boot_path, 'Prefs/Env-Archive/Prefs/AVSResolutionSetup').unlink(missing_ok=True)
         for launcher_name in ("AGS", "AGS2", "AGS-MedRes", "AGS-HiRes"):
             util.rm_path(util.path(amiga_boot_path, launcher_name))
             util.rm_path(util.path(amiga_data_path, launcher_name))

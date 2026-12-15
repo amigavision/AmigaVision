@@ -119,6 +119,7 @@ if not warn
       assign AGS: Data:AVS
       execute S:avs-launcher-monitors
       execute S:avs-launcher-display-setup
+      execute S:avs-resolution-setup
       ; Prefer the saves-volume setting so it survives system-image upgrades.
       assign >NIL: exists Saves:
       if not warn

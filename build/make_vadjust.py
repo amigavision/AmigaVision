@@ -69,7 +69,15 @@ def crop_values(key, mode_ntsc, lace, scale=0, ntsc=False):
     return left, end, top, -(raw_height - top - height)
 
 
-def make_vadjust(scale=0, v_shift=0, ntsc=False, h_shift=0):
+def output_height(profile, old_height):
+    if profile in ('1200', '1280', '1200/1280', '1600'):
+        return 200
+    if profile == '1440':
+        return 180 if old_height == 180 else 240
+    return old_height
+
+
+def make_vadjust(scale=0, v_shift=0, ntsc=False, h_shift=0, output_profile='1080'):
     out = bytearray(VADJUST_LEN)
     for i, (key, name, mode_ntsc, lace) in enumerate(modes):
         left, end, top, bottom = crop_values(key, mode_ntsc, lace, scale, ntsc)
@@ -80,11 +88,24 @@ def make_vadjust(scale=0, v_shift=0, ntsc=False, h_shift=0):
         # Retain native vertical-shift limits: crop start cannot be negative,
         # and encoded bottom must not cross zero into absolute-line semantics.
         vertical = max(-top, min(-bottom - 1, v_shift))
+        top += vertical
+        bottom += vertical
         horizontal = max(-2048 - min(left, end),
                          min(2047 - max(left, end), h_shift))
+        full_pal5 = (not mode_ntsc and scale == 4 and
+                     output_profile in ('1200','1280','1200/1280'))
+        if not lace and not ntsc and (scale in (5, 6) or full_pal5):
+            raw_height = (key >> 12) & 4095
+            old_height = raw_height - top + bottom
+            height = 240 if full_pal5 else output_height(output_profile, old_height)
+            if full_pal5:
+                left += 32
+                end -= 32
+            top = max(0, min(raw_height-height-1, top+(old_height-height)//2))
+            bottom = top+height-raw_height
         struct.pack_into('<4I', out, i * 16, key,
                          (((left + horizontal) & 4095) << 16) | ((end + horizontal) & 4095),
-                         ((top + vertical) << 16) | ((bottom + vertical) & 4095), 0)
+                         (top << 16) | (bottom & 4095), 0)
     for i, (key, left, end, top, bottom) in enumerate(DBL_RECORDS, len(modes)):
         struct.pack_into('<4I', out, i * 16, key,
                          (left << 16) | (end & 4095),
@@ -99,9 +120,10 @@ def main():
     parser.add_argument('--vshift', type=int, default=0)
     parser.add_argument('--hshift', type=int, default=0)
     parser.add_argument('--ntsc', action='store_true', help='4:5 lowres pixel correction at5x')
+    parser.add_argument('--output-profile', choices=('1080','1200','1280','1440','1600'), default='1080')
     args = parser.parse_args()
     with args.out:
-        args.out.write(make_vadjust(args.scale, args.vshift, args.ntsc, args.hshift))
+        args.out.write(make_vadjust(args.scale, args.vshift, args.ntsc, args.hshift, args.output_profile))
 
 
 if __name__ == '__main__':
