@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import struct
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -75,13 +76,23 @@ def decode_artwork(chunks):
     return image, mode
 
 
+def is_qr(source):
+    return source.parent.name.lower() == 'qr' or source.stem.lower().endswith('-qr')
+
+
 def convert(job):
     source, dest, skin = job
     source, dest = Path(source), Path(dest)
+    if is_qr(source):
+        # Both the native overlay and zoom use the original one-plane mask.
+        if read_chunks(source)[b'BMHD'][8:10] != bytes((1, 0)):
+            raise ValueError(f'Expected a one-plane QR without masking: {source}')
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, dest)
+        return str(dest)
     original, mode = decode_artwork(read_chunks(source))
-    is_qr = source.parent.name.lower() == 'qr' or source.stem.lower().endswith('-qr')
     # Preserve canonical AGA dimensions, including 404x280 thumbnails.
-    indexed = quantize_ecs(original, skin or is_qr)
+    indexed = quantize_ecs(original, skin)
     blob = encode_ecs(indexed, mode)
     dest.parent.mkdir(parents=True, exist_ok=True)
     temporary = dest.with_suffix('.iff.tmp')
@@ -90,7 +101,7 @@ def convert(job):
     assert result.tobytes() == indexed.tobytes()
     assert result.getpalette()[39:48] == [0,153,187,0,0,0,255,255,255]
     assert result.getpalette()[:3] == [0,0,0]
-    if skin or is_qr:
+    if skin:
         assert set(result.tobytes()) <= {13,14}
     temporary.replace(dest)
     return str(dest)
@@ -132,7 +143,8 @@ def main():
     # The ECS monochrome background is maintained separately; preserve it even
     # when its AGA counterpart changes or the generated artwork is rebuilt.
     for source, dest, skin in sources:
-        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        # Invalidate only the former four-plane QR conversions.
+        digest = hashlib.sha256(source.read_bytes() + (b'qr-1bpp' if is_qr(source) else b'')).hexdigest()
         key = str(source)
         manifest['sources'][key] = digest
         previous_digest = previous.get('sources', {}).get(key)
@@ -144,7 +156,7 @@ def main():
         if (previous.get('version') == VERSION and dest.is_file()
                 and (previous_digest == digest or legacy_skin)):
             continue
-        identity = (digest, skin, source.parent.name.lower() == 'qr' or source.stem.lower().endswith('-qr'))
+        identity = (digest, skin)
         if identity in representatives:
             duplicates.append((representatives[identity], dest))
         else:
@@ -155,7 +167,6 @@ def main():
         for index, _ in enumerate(executor.map(convert, jobs, chunksize=8), 1):
             if index % 500 == 0:
                 print(f'Converted {index}/{len(jobs)}', flush=True)
-    import shutil
     for representative, dest in duplicates:
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(representative, dest)
