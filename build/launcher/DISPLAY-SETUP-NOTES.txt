@@ -19,7 +19,8 @@ Rebuild from the repository root:
   -o configs/Layers/Base/DH0/C/avs-display-setup build/launcher/display_setup.s
 
 The Digital/Analog selector opens on the existing 15kHz Workbench screen,
-using its standard OS font. It never opens a 31kHz test screen.
+using its standard OS font. It centers on that screen using the same
+MoveWindow calculation as the resolution selector. It never opens a 31kHz test screen.
 Startup loads the monitors, then executes S:avs-launcher-display-setup before
 opening AVS. A valid ENVARC:Prefs/AVSLauncherFrequency restores that choice.
 Missing or invalid preferences show the Digital/Analog question.

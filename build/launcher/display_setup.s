@@ -32,6 +32,29 @@ start:
  move.l d0,d7
  cmp.l #1,d0
  bls finish ; failed creation: no choice is emitted or saved
+ ; Center on the requester's actual OS screen, rather than Intuition's
+ ; default mouse-relative position. Keep the Workbench palette and mode.
+ move.l d7,a0
+ move.l 46(a0),a1 ; Window.WScreen
+ moveq #0,d0
+ move.w 12(a1),d0 ; Screen.Width
+ moveq #0,d2
+ move.w 8(a0),d2 ; Window.Width
+ sub.l d2,d0
+ asr.l #1,d0
+ move.w 4(a0),d2 ; Window.LeftEdge
+ ext.l d2
+ sub.l d2,d0
+ moveq #0,d1
+ move.w 14(a1),d1 ; Screen.Height
+ moveq #0,d2
+ move.w 10(a0),d2 ; Window.Height
+ sub.l d2,d1
+ asr.l #1,d1
+ move.w 6(a0),d2 ; Window.TopEdge
+ ext.l d2
+ sub.l d2,d1
+ jsr -168(a6) ; MoveWindow
  moveq #0,d4 ; require neutral controls before accepting a direction
  moveq #0,d2 ; last direction
  moveq #0,d3 ; consecutive samples
