@@ -1,7 +1,7 @@
 -include .env
 export
 .DEFAULT_GOAL := default
-.PHONY: default help env env-rm update updates pull-archives import-notwhdl-demos initial-downloads index index-add-missing prune-missing-archives manifests missing-manifests verify-manifests prune-manifests prune-manifests-apply sync-manifests sync-manifests-apply promote-newer-archives missing-images fetch-images fetch-images-interactive convert-images sync-images listings sqlite csv screenshots invalidate-build-cache prepare-image-temp image image-amiberry clone-amiberry mini-image test-image test-dry pi cd32 distros make-distros mister emulators mini amiga amiga-ecs pistorm pistorm-ecs clean clean-temp clean-build
+.PHONY: default help env env-rm update updates pull-archives import-notwhdl-demos initial-downloads index index-add-missing prune-missing-archives manifests missing-manifests verify-manifests prune-manifests prune-manifests-apply sync-manifests sync-manifests-apply promote-newer-archives missing-images fetch-images fetch-images-interactive convert-images sync-images listings sqlite csv screenshots invalidate-build-cache prepare-image-temp image image-amiberry clone-amiberry mini-image test-image test-dry pi cd32 distros make-distros mister mister-standalone emulators mini amiga amiga-ecs pistorm pistorm-ecs clean clean-temp clean-build
 
 PYTHON ?= python3.11
 PIP_BUILD_CONSTRAINT ?= $(CURDIR)/build/pip-build-constraints.txt
@@ -50,6 +50,11 @@ MINI_TEMP ?= $(subst ",,${AVSTEMP})-Mini
 BUILD_CACHE_ROOT = $(if $(strip $(AVSCACHE_ROOT)),$(subst ",,$(AVSCACHE_ROOT)),${HOME}/Library/Caches/AmigaVision)
 MINI_DISTRO_DIR ?= ./content/distro_mini
 MISTER_DISTRO_DIR ?= ${AVSCONTENT}/distro_mister
+MISTER_STANDALONE_OUTPUT ?= $(subst ",,${DISTRO_OUT})/AmigaVision-MiSTer-Standalone-$(DISTRO_DATE).img.xz
+MISTER_STANDALONE_CACHE ?= $(subst ",,${AVSCONTENT})/mister-standalone
+MISTER_STANDALONE_BYTES ?= 0
+MISTER_STANDALONE_VIDEO ?= ask
+MISTER_STANDALONE_ARGS ?=
 CD32_DISTRO_DIR ?= ./cd32
 DISTRO_PACKAGE = $(PYTHON) build/package_distros.py --date-stamp "$(DISTRO_DATE)" --output-dir "$(subst ",,${DISTRO_OUT})" --mister-root "$(subst ",,${MISTER_DISTRO_DIR})" --cd32-root "$(subst ",,${CD32_DISTRO_DIR})" --main-hdf "$(subst ",,${AMIGAVISION_HDF})" --ecs-hdf "$(subst ",,${ECS_HDF})" --saves-hdf "$(subst ",,${DISTRO_SAVES_HDF})" --rom-file "$(subst ",,${DISTRO_ROM})" --listings-dir "$(subst ",,${DISTRO_LISTINGS_DIR})" --shared-dir "$(subst ",,${DISTRO_SHARED_DIR})" --visuals-dir "$(subst ",,${DISTRO_VISUALS_DIR})" --mini-root "$(subst ",,${MINI_DISTRO_DIR})" --mini-hdf "$(subst ",,${MINI_HDF})" --mini-uae "$(subst ",,${MINI_UAE})" --pi-script "build/pi_image.sh" $(if $(WINDOWS_INSTALLER),--windows-installer "$(subst ",,${WINDOWS_INSTALLER})")
 DISTRO_PACKAGE_PROMPT = bash build/run_distros.sh --output-dir "$(subst ",,${DISTRO_OUT})" --mister-root "$(subst ",,${MISTER_DISTRO_DIR})" --cd32-root "$(subst ",,${CD32_DISTRO_DIR})" --main-hdf "$(subst ",,${AMIGAVISION_HDF})" --ecs-hdf "$(subst ",,${ECS_HDF})" --saves-hdf "$(subst ",,${DISTRO_SAVES_HDF})" --rom-file "$(subst ",,${DISTRO_ROM})" --listings-dir "$(subst ",,${DISTRO_LISTINGS_DIR})" --shared-dir "$(subst ",,${DISTRO_SHARED_DIR})" --visuals-dir "$(subst ",,${DISTRO_VISUALS_DIR})" --mini-root "$(subst ",,${MINI_DISTRO_DIR})" --mini-hdf "$(subst ",,${MINI_HDF})" --mini-uae "$(subst ",,${MINI_UAE})" --pi-script "build/pi_image.sh" --amiberry "$(AMIBERRYBIN)" --pistorm-rom "$(subst ",,$(PISTORM_ROM))" $(if $(WINDOWS_INSTALLER),--windows-installer "$(subst ",,${WINDOWS_INSTALLER})")
@@ -183,6 +188,9 @@ help:
 		'' \
 		'make mister' \
 		'Package the MiSTer release artifact.' \
+		'' \
+		'make mister-standalone' \
+		'Build a flashable Mr. Fusion-based MiSTer image that installs offline and auto-boots AmigaVision (macOS).' \
 		'' \
 		'make cd32' \
 		'Generate the CD32 SD/USB/NAS payloads and build the CD32 MiSTer release artifact.' \
@@ -506,3 +514,8 @@ pistorm pistorm-ecs:
 	$(call print-start-time)
 	@$(PYTHON) build/hdf_preflight.py "$(subst ",,$(PISTORM_HDF))"
 	@bash build/run_distros.sh --pistorm --model "$(PISTORM_MODEL)" --hdf "$(subst ",,$(PISTORM_HDF))" --rom "$(subst ",,$(PISTORM_ROM))" --date-stamp "$(DISTRO_DATE)" --output-dir "$(subst ",,$(DISTRO_OUT))" $(if $(strip $(PISTORM_OUTPUT)),--output "$(subst ",,$(PISTORM_OUTPUT))") --amiberry "$(AMIBERRYBIN)"
+
+# Existing HDFs are read-only inputs; this never launches an emulator.
+mister-standalone:
+	$(call print-start-time)
+	@$(PYTHON) build/mister_standalone.py --hdf "$(subst ",,${AMIGAVISION_HDF})" --saves "$(subst ",,${DISTRO_SAVES_HDF})" --rom "$(subst ",,${DISTRO_ROM})" --mister-root "$(subst ",,${MISTER_DISTRO_DIR})" --shared-dir "$(subst ",,${DISTRO_SHARED_DIR})" --listings-dir "$(subst ",,${DISTRO_LISTINGS_DIR})" --cache "$(MISTER_STANDALONE_CACHE)" --output "$(MISTER_STANDALONE_OUTPUT)" --image-bytes "$(MISTER_STANDALONE_BYTES)" --video-profile "$(MISTER_STANDALONE_VIDEO)" $(MISTER_STANDALONE_ARGS)
