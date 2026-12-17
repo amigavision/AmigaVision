@@ -1,0 +1,43 @@
+source	destination	protection
+portable/AV-Portable (Debug)	AV-Portable (Debug)	-s--rwed
+portable/AV-Portable (Debug).info	AV-Portable (Debug).info	----rwed
+portable/AV-Portable.guide	AV-Portable.guide	----rwed
+portable/AV-Portable.guide.info	AV-Portable.guide.info	----rwed
+portable/AmigaVision Portable	AmigaVision Portable	-s--rwed
+portable/AmigaVision Portable.info	AmigaVision Portable.info	----rwed
+portable/ReadMe.txt	ReadMe.txt	----rwed
+DH0/S/avs-cd	Runtime/C/avs-cd	-s--rwed
+DH0/S/avs-notify	Runtime/C/avs-notify	-s--rwed
+DH0/S/avs-launcher-start	Runtime/C/avs-launcher-start	----rwed
+portable/avs-vadjust	Runtime/C/avs-vadjust	-s--rwed
+portable/avs-launcher-frequency	Runtime/StubS/avs-launcher-frequency	----rwed
+DH0/C/killaga	Runtime/C/killaga	----rwed
+DH0/C/setfnsize	Runtime/C/setfnsize	----rwed
+repo/data/pfs3/LICENSE	Runtime/C/setfnsize-license.txt	----rwed
+DH0/C/pickfile	Runtime/C/pickfile	----rwed
+DH0/C/setntsc	Runtime/C/setntsc	----rwed
+DH0/C/setpal	Runtime/C/setpal	----rwed
+DH0/S/setvmode	Runtime/C/setvmode	-s--rwed
+DH0/C/wbrun	Runtime/C/wbrun	----rwed
+DH0/Fonts/AmigaVision.font	Runtime/Fonts/AmigaVision.font	----rwed
+DH0/Fonts/AmigaVision/14	Runtime/Fonts/AmigaVision/14	----rwed
+DH0/Fonts/AmigaVision/7	Runtime/Fonts/AmigaVision/7	----rwed
+DH0/Libs/parm.library	Runtime/Libs/parm.library	----rwed
+DH0/Libs/ptreplay.library	Runtime/Libs/ptreplay.library	----rwed
+DH0/Libs/ptreplay.readme	Runtime/Libs/ptreplay.readme	----rwed
+DH0/Devs/Kickstarts/kick31034.A1000	Runtime/Devs/Kickstarts/kick31034.A1000	----rwed
+DH0/Devs/Kickstarts/kick31034.A1000.RTB	Runtime/Devs/Kickstarts/kick31034.A1000.RTB	----rwed
+DH0/Devs/Kickstarts/kick31340.A1000	Runtime/Devs/Kickstarts/kick31340.A1000	----rwed
+DH0/Devs/Kickstarts/kick31340.A1000.RTB	Runtime/Devs/Kickstarts/kick31340.A1000.RTB	----rwed
+DH0/Devs/Kickstarts/kick33180.A500	Runtime/Devs/Kickstarts/kick33180.A500	----rwed
+DH0/Devs/Kickstarts/kick33180.A500.RTB	Runtime/Devs/Kickstarts/kick33180.A500.RTB	----rwed
+DH0/Devs/Kickstarts/kick34005.A500	Runtime/Devs/Kickstarts/kick34005.A500	----rwed
+DH0/Devs/Kickstarts/kick34005.A500.RTB	Runtime/Devs/Kickstarts/kick34005.A500.RTB	----rwed
+DH0/Devs/Kickstarts/kick40063.A600	Runtime/Devs/Kickstarts/kick40063.A600	----rwed
+DH0/Devs/Kickstarts/kick40063.A600.RTB	Runtime/Devs/Kickstarts/kick40063.A600.RTB	----rwed
+DH0/Devs/Kickstarts/kick40068.A1200	Runtime/Devs/Kickstarts/kick40068.A1200	----rwed
+DH0/Devs/Kickstarts/kick40068.A1200.RTB	Runtime/Devs/Kickstarts/kick40068.A1200.RTB	----rwed
+DH0/Devs/Kickstarts/kick40068.A4000	Runtime/Devs/Kickstarts/kick40068.A4000	----rwed
+DH0/Devs/Kickstarts/kick40068.A4000.RTB	Runtime/Devs/Kickstarts/kick40068.A4000.RTB	----rwed
+DH0/C/WHDLoad.ori|C/WHDLoad	Runtime/WHDLoad/WHDLoad	----rwed
+DH0/S/WHDLoad.prefs	Runtime/S/WHDLoad.prefs	----rwed
