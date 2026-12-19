@@ -640,3 +640,140 @@ seeds the native `T:AVS.pos` text format with `WHDSaves:Favorites/`, depth 1,
 scroll offset 0, and selected row 0. The launcher consumes this file normally,
 so Back returns to the main menu and returning from a game retains the current
 menu position. This also supports an empty Favorites list and all launcher profiles.
+
+### Portable ECS and AGA
+
+To try Portable, boot an existing AmigaOS 3.x installation with active
+NTSC modes. Mount a writable test copy of the matching content. Either
+mount the Portable HDF or extract its matching LHA at the stock DH1 root
+with native LhA 2.15 and protection bits preserved. Open **AmigaVision
+Portable** in Workbench. Try a title, return to the menu, then exit to
+Workbench. The DEBUG icon records the session in RAM:AmigaVision-Portable.log.
+See [ReadMe.txt](portable/ReadMe.txt) and [AV-Portable.guide](portable/AV-Portable.guide)
+for prerequisites, save mappings, display options and recovery. Always
+pair the overlay and content from the same edition and build.
+
+Use the normal build environment and a populated native AV-Base. Supply
+matching content, Music, licensed Kickstarts and RTBs, plus C/Wait and
+native C/lha in the boot tree. Set AMIBERRYBIN and KICKSTART_ROM for the
+cloner. Keep AVSTEMP, ECS_TEMP, build inputs, caches and Portable output
+separate. Use a local output filesystem with hard-link support for
+exclusive publication. Run one build at a time per stock workspace.
+
+| Make command | Preparation |
+| --- | --- |
+| `make portable-ecs` | Fresh ECS stage, without a boot disk |
+| `make portable-aga` | Fresh AGA stage, without a boot disk |
+| `make ecs-image PORTABLE=1` | Reuse the completed ECS stage before cleanup |
+| `make image PORTABLE=1` | Reuse the completed AGA stage, including incremental builds |
+
+Unset PORTABLE or set it to 0 for ordinary builds. The combined option
+applies only to the two explicit top-level image targets. A unique ID
+ties the packager to that invocation. The incremental path checks the
+successful image manifest. A full clone uses checked commands and waits
+for the matching guest completion message. The packager checks both
+launcher profiles and reads DH1 through a read-only Amiberry mount.
+Separate native copies install stock content and the complete runtime
+on the new disk. The stock stage never receives the overlay.
+
+PORTABLE_OUT defaults to AVSDEST/portable. Keep it and PORTABLE_TEMP
+outside the content and base inputs, stock workspaces and caches.
+The default cache is ~/Library/Caches/AmigaVision unless AVSCACHE_ROOT
+is set. Portable checks both paths before preparation and again when
+packaging or retrying. This prevents ECS cleanup from deleting a
+successful build.
+
+Each edition produces
+`AmigaVision-Portable-<edition>-<DISTRO_DATE>.hdf` and a matching
+`.lha`, MD5 and SHA-256 sidecars and a final `.hdf.build.json` with
+the providers, inventory, attributes and checksums. PORTABLE_XZ=1 adds
+an XZ copy of the HDF using AMIGA_XZ_PRESET. Mount the writable PFS3 disk
+as secondary storage. Its single AVPECS or AVPAGA partition mounts
+automatically and cannot boot. Names longer than 95 bytes or conflicting
+Amiga names fail preflight under the stock filenamesize=96 setting.
+Both outputs include the seven Kickstart ROMs and their RTBs from DH0.
+Keep the HDF, LHA and staging private unless you have permission to
+redistribute all included files.
+
+#### Failure and retry
+
+PORTABLE_TEMP defaults to PORTABLE_OUT/work. Successful builds remove
+private scratch and follow normal stock cleanup. PORTABLE_KEEP_WORKSPACE=1
+retains the preparation and cloner files for inspection. A failed
+Portable step stops Make before ECS cleanup. Keep the stock image and
+stage together. Inspect the console, the retained cloner directory,
+`amiberry.log` and `image-update-command.log` if created.
+
+`make portable-retry` reuses the prepared DH0 and DH1 without extracting
+the content again. If packaging ran out of disk space, free some space
+and run the printed retry command. If an output already exists, choose
+a new PORTABLE_OUT or DISTRO_DATE. Use the same build environment and
+reapply any compression flags. Use the exact receipt path printed by
+the packager, for example
+
+```sh
+make portable-retry PORTABLE_RECEIPT=/path/to/job/retry.json PORTABLE_OUT=/path/to/new-output
+```
+
+Retry checks the stage, Git commit, runtime inventory, catalogue and any
+stock image against the receipt. The Git commit alone cannot detect
+uncommitted edits. Rerun the original build target if you changed the
+sources, inputs or stage, or if the stock build failed or its completion
+record is missing.
+
+For example, if `DH0/C/pickfile` is missing, restore `C/pickfile` in
+AV-Base and start a fresh build. Retry does not refresh DH0 from AV-Base.
+Editing the prepared DH0 invalidates the receipt.
+
+A successful retry removes its own scratch by default and leaves the
+earlier failure and its preparation available for inspection.
+After verification, remove only the private directories you no longer
+need. Keep the ordinary AGA workspace for incremental builds. Treat an
+output set without its final build report as incomplete.
+
+#### Runtime inventory and verification
+
+In `build/portable-runtime.tsv`, resolve `portable/` under `build/`, `repo/`
+at the repository root and `DH0/` within the staged boot tree. Match
+Amiga names case-insensitively and reject ambiguity. For WHDLoad try
+`C/WHDLoad.ori`, then `C/WHDLoad`, taking the first with a WHDLoad
+version signature. Use that edition's preferences.
+
+The HDF also carries a root `.backdrop` file. The build keeps existing
+desktop entries and adds `:AmigaVision Portable` once. Workbench shows
+the normal launcher on the desktop. The LHA omits `.backdrop` so it can
+be extracted into any matching content drawer without changing the
+destination volume's desktop.
+
+Both outputs use all 42 rows. A missing ROM or RTB stops packaging
+before disk creation. Preserve Amiga comments and TSV protection
+bits, checking provider .uaem metadata where present and requiring it
+for DH0 command scripts with the script bit. Compare the complete path
+set, SHA-256 per file, protection and comments against a native LhA
+extraction. Keep the bundled notices. Builders supply licensed ROMs.
+
+The Workbench script calls stock avs-launcher-start once after choosing
+saves and profile. It borrows host providers and removes its own additions
+on exit. The separate StubS fallback lets High call the frequency script
+without exposing Runtime/S/WHDLoad.prefs. Stock Options can still change
+preferences or remove the volatile adjustment guard. Neither fallback
+configures video. Leave filesystem settings to the host.
+
+Portable skips platform detection and leaves the current title alone at
+startup. Stock title scripts still call `avs-notify` on launch and return.
+It checks for a `MiSTer:` mapping before accessing `MiSTer:ags_current`.
+Use the full AmigaVision image for automatic per-title scaling.
+
+The stubs use the stock `SKIP DONE` / `LAB DONE` exit. On Workbench 3.1
+`QUIT 0` in a nested command ended the calling script too. Test the next
+caller command as well as the return code when changing these helpers.
+
+Run the focused Linux or macOS checks from the repository root with
+`pipenv run python -m unittest discover -s build -p test_package_portable.py`.
+For a native check, inspect the RDB, mount the formatted disk, compare
+the 42 runtime files and both stock profiles with the stage, and
+independently extract and compare the 42 LhA members. Check dates,
+comments, the six script bits and all seven ROM and RTB pairs. Confirm
+that both icons launch, title return works and host mappings survive exit.
+Cold-boot with the HDF mounted, launch from the desktop and check the
+icon again after exit. Verify Icons > Put Away on a writable test copy.

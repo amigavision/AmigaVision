@@ -67,7 +67,7 @@ def calculate_pfs_partitions(clone_path, image_size_bytes=0, boot_extra_bytes=0)
             sizes["DH" + str(len(sizes))] = util.get_dir_size(util.path(clone_path, f), BLOCK_SIZE)
     return [tuple(partition) for partition in partition_layout(sizes, image_size_bytes, boot_extra_bytes)]
 
-def build_pfs(hdf_path, clone_path, verbose, partitions=None):
+def build_pfs(hdf_path, clone_path, verbose, partitions=None, *, first_bootable=True):
     SECTOR_SIZE = 512 # fixed
     BLOCK_SIZE = 512 # amiga only support RDBs with a 512 byte block size
     DIRECT_SCSI = True
@@ -115,7 +115,7 @@ def build_pfs(hdf_path, clone_path, verbose, partitions=None):
     if verbose:
         print(" > Adding partitions...")
 
-    # add boot partition
+    # add first partition
     part = partitions.pop(0)
     if verbose: print("    > {} ({}MB)".format(part[0], (part[1] * cylinder_size) // (1024 * 1024)))
     r = subprocess.run([
@@ -129,8 +129,7 @@ def build_pfs(hdf_path, clone_path, verbose, partitions=None):
         "max_transfer=0x0001FE00",
         "mask=0x7FFFFFFE",
         "num_buffer={}".format(num_buffers),
-        "bootable=True",
-        "pri=1"
+        *(["bootable=True", "pri=1"] if first_bootable else [])
     ], stdout=subprocess.PIPE, check=True)
 
     # add subsequent partitions

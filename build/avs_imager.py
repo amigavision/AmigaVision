@@ -50,7 +50,7 @@ import argparse
 from avs_runtime_assets import is_runtime_binary, menu_input_inventory, sync_launcher_binaries, remove_add_games_desktop
 from av_base_tree import directory_fingerprint, stage_directory, remove_host_files
 from avs_migration import migrate_staged_base
-from avs_image_update import prepare_plan, PLAN_NAME, format_duration
+from avs_image_update import prepare_plan, PLAN_NAME, format_duration, make_script
 import ast
 import hashlib
 import json
@@ -62,7 +62,7 @@ import sys
 import tempfile
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed, wait, FIRST_COMPLETED
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from time import perf_counter
 from sqlite3 import Connection
 
@@ -1066,7 +1066,7 @@ def print_add_dir_progress(src_dir: str, verbose: bool, prefix: str = "    > ") 
         if verbose:
             print("{}{}. {} (file)".format(prefix, file_offset + index, name))
 
-def copy_add_dir_with_progress(src_dir: str, dest: str, verbose: bool) -> None:
+def copy_add_dir_with_progress(src_dir: str, dest: str, verbose: bool, *, independent=False) -> None:
     if util.is_file(src_dir):
         util.make_dir(os.path.dirname(dest))
         shutil.copy2(src_dir, dest)
@@ -1083,7 +1083,7 @@ def copy_add_dir_with_progress(src_dir: str, dest: str, verbose: bool) -> None:
     for name in top_dirs:
         src_path = util.path(src_dir, name)
         dest_path = util.path(dest, name)
-        util.clone_tree(src_path, dest_path)
+        util.clone_tree(src_path, dest_path, independent=independent)
 
     for name in top_files:
         src_path = util.path(src_dir, name)
@@ -1441,7 +1441,7 @@ def get_archive_extract_cache_keys(entries) -> set[str]:
             keys.add(os.path.basename(cache_dir))
     return keys
 
-def extract_entries(clone_path, entries, verbose=False, use_cache=True):
+def extract_entries(clone_path, entries, verbose=False, use_cache=True, *, isolate=False):
     pending = get_unique_archive_entries(entries)
     total = len(pending)
     if total == 0:
@@ -1452,10 +1452,10 @@ def extract_entries(clone_path, entries, verbose=False, use_cache=True):
         for done, entry in enumerate(pending, start=1):
             if verbose:
                 print("\r > Extracting archives [{}/{}]".format(done, total), end="", flush=True)
-            extract_entry(clone_path, entry, use_cache=use_cache)
+            extract_entry(clone_path, entry, use_cache=use_cache, isolate=isolate)
     else:
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
-            futures = [executor.submit(extract_entry, clone_path, entry, use_cache=use_cache) for entry in pending]
+            futures = [executor.submit(extract_entry, clone_path, entry, use_cache=use_cache, isolate=isolate) for entry in pending]
             done = 0
             for future in as_completed(futures):
                 future.result()
@@ -1465,7 +1465,7 @@ def extract_entries(clone_path, entries, verbose=False, use_cache=True):
     if verbose and total > 0:
         print("")
 
-def extract_entry(clone_path, entry, use_cache=True):
+def extract_entry(clone_path, entry, use_cache=True, *, isolate=False):
     arc_path = get_archive_path(entry)
     if not arc_path:
         print(" > WARNING: archive not found for", entry["id"])
@@ -1482,16 +1482,22 @@ def extract_entry(clone_path, entry, use_cache=True):
             extracted_path = cache_dir + ".tmp"
             util.rm_path(extracted_path)
 
-        util.lha_extract(arc_path, extracted_path)
-        if not entry_is_notwhdl(entry):
-            info_path = util.path(extracted_path, entry["slave_dir"] + ".info")
-            if util.is_file(info_path):
-                os.remove(info_path)
-
-        if cache_dir:
-            util.rm_path(cache_dir)
-            os.rename(extracted_path, cache_dir)
-            util.clone_tree(cache_dir, dest)
+        # The native fallback clears its output. Isolate each uncached archive
+        # before merging it into a drawer shared by several titles.
+        extraction = (tempfile.TemporaryDirectory(prefix=".archive-", dir=clone_path)
+                      if isolate else nullcontext(extracted_path))
+        with extraction as scratch:
+            util.lha_extract(arc_path, scratch)
+            if not entry_is_notwhdl(entry):
+                info_path = util.path(scratch, entry["slave_dir"] + ".info")
+                if util.is_file(info_path):
+                    os.remove(info_path)
+            if isolate:
+                shutil.copytree(scratch, dest, dirs_exist_ok=True, copy_function=shutil.move)
+            elif cache_dir:
+                util.rm_path(cache_dir)
+                os.rename(scratch, cache_dir)
+                util.clone_tree(cache_dir, dest)
 
 # -----------------------------------------------------------------------------
 # command line interface
@@ -1501,6 +1507,8 @@ def main():
     parser.add_argument("-c", "--config", dest="config_file", required=True, metavar="FILE", type=lambda x: util.argparse_is_file(parser, x),  help="configuration file")
     parser.add_argument("-o", "--out-dir", dest="out_dir", metavar="FILE", type=lambda x: util.argparse_is_dir(parser, x),  help="output directory")
     parser.add_argument("--no-build-cache", action="store_true", help="build directly without reading or saving reusable build trees")
+    parser.add_argument("--prepare-only", action="store_true", help="finish DH0 and DH1 without making an image")
+    parser.add_argument("--stage-id", help="identify a completed preparation for downstream packaging")
     parser.add_argument("--incremental", action="store_true", help="prepare a transactional incremental Amiberry image update")
     parser.add_argument("--image-size-bytes", type=int, default=15_830_000_000,
                         help="maximum whole-image size in decimal bytes (default: 15.83 GB; 0 sizes to payload)")
@@ -1532,6 +1540,10 @@ def main():
     try:
         paths.verify()
         args = parser.parse_args()
+        if args.prepare_only and (args.only_avs_tree or args.incremental or not args.no_build_cache):
+            parser.error("--prepare-only requires --no-build-cache and a full, non-incremental preparation")
+        if args.stage_id is not None and (args.only_avs_tree or not args.stage_id.isalnum()):
+            parser.error("--stage-id requires a full preparation and an alphanumeric ID")
         if args.image_size_bytes < 0 or args.boot_extra_bytes < 0:
             raise ValueError("Image size and DH0 reserve must be nonnegative")
         if (args.medium_resolution_only or args.single_image_hires) and args.chipset_profile == 'ecs':
@@ -1546,8 +1558,12 @@ def main():
                 raise FileNotFoundError('Static ECS artwork missing; run make ecs-artwork first')
         timings = []
 
+        db_path = "data/db/titles.sqlite3"
+        if args.prepare_only:
+            util.make_dir(paths.tmp())
+            db_path = util.path(paths.tmp(), "titles.sqlite3")
         with timed_step(timings, "db setup"):
-            db = util.get_db(True)
+            db = util.get_db(True, db_path)
             collection = EntryCollection()
             if args.chipset_profile == 'ecs':
                 from avs_ecs import ECSSelector, ECSDatabase, make_sanitizer
@@ -1570,6 +1586,8 @@ def main():
         amiga_avs_path = util.path(amiga_data_path, "AVS" if args.chipset_profile == "ecs" else "AVS-MedRes")
         util.make_dir(clone_path)
         workspace_state = {} if args.no_build_cache else load_workspace_state(clone_path)
+        workspace_state.pop("completed_stage", None)
+        independent = bool(args.stage_id or args.prepare_only)
         if not args.no_build_cache:
             prune_interrupted_cache_artifacts()
 
@@ -1599,8 +1617,6 @@ def main():
             menu = prepare_menu_ordering(menu)
             with open(runscript_template_path, 'r') as f:
                 runscript_template = f.read()
-
-        db_path = "data/db/titles.sqlite3"
 
         # Native DH0 is authoritative; legacy HDF input remains an explicit override.
         base_hdf = None
@@ -1839,7 +1855,8 @@ def main():
                 workspace_archive_path = util.path(clone_path, "DH1", "WHD")
                 if args.no_build_cache:
                     util.rm_path(workspace_archive_path)
-                    extract_entries(clone_path, collection.ids(), verbose=True, use_cache=False)
+                    extract_entries(clone_path, collection.ids(), verbose=True, use_cache=False,
+                                    isolate=independent)
                 elif workspace_state.get("archive_tree_cache_key") == archive_tree_cache_key and util.is_dir(workspace_archive_path):
                     archive_tree_restored = True
                     print(" > Reusing cached archive workspace")
@@ -1900,7 +1917,7 @@ def main():
                         if not (isinstance(dst, str) and dst[0] == "/"):
                             raise ValueError("layer destination malformed: ({})".format(dst))
                         print(" > '{}' -> '{}'".format(src, dst))
-                        util.clone_tree(src_dir, util.path(clone_path, dst[1:]))
+                        util.clone_tree(src_dir, util.path(clone_path, dst[1:]), independent=independent)
 
         remove_add_games_desktop(util.path(clone_path, "DH0"))
 
@@ -1908,7 +1925,7 @@ def main():
         # merge them into their separate tree; ECS already builds at AVS.
         shared_layer = util.path(amiga_data_path, "AVS")
         if shared_layer != amiga_avs_path and util.is_dir(shared_layer):
-            util.clone_tree(shared_layer, amiga_avs_path)
+            util.clone_tree(shared_layer, amiga_avs_path, independent=independent)
             util.rm_path(shared_layer)
 
         # copy additional directories
@@ -1937,7 +1954,7 @@ def main():
                             dest = util.path(clone_path, d[1].replace(":", "/"))
                             util.rm_path(dest)
                             print(" > '{}' -> '{}'".format(d[0], d[1]))
-                            copy_add_dir_with_progress(d[0], dest, True)
+                            copy_add_dir_with_progress(d[0], dest, True, independent=independent)
                             remove_ignored_host_files(dest)
                         else:
                             raise IOError("--add-dir source not found ({})".format(d[0]))
@@ -2000,7 +2017,7 @@ def main():
         write_screenshot_scripts(amiga_data_path, collection)
 
         # build PFS container
-        if not args.only_avs_tree:
+        if not (args.only_avs_tree or args.prepare_only):
             with timed_step(timings, "build pfs image"):
                 output_image = util.path(out_dir, config_base_name + ".hdf")
                 if args.incremental:
@@ -2052,7 +2069,7 @@ def main():
                 )
 
         # set up cloner environment
-        if not args.only_avs_tree:
+        if not (args.only_avs_tree or args.prepare_only):
             with timed_step(timings, "setup cloner"):
                 cloner_adf = util.path("data", "cloner", "boot.adf")
                 cloner_cfg_amiberry = util.path("data", "cloner", "template.uae")
@@ -2076,11 +2093,20 @@ def main():
                         open(util.path(clone_path, "cfg.uae"), mode="w").write(cfg)
                     # copy clone script and write Amiga file metadata
                     clone_script_output = util.path(clone_path, "clone")
-                    shutil.copyfile(clone_script, clone_script_output)
+                    if args.incremental or not args.stage_id:
+                        shutil.copyfile(clone_script, clone_script_output)
                     open(util.path(clone_path, "clone.uaem"), mode="w").write("-s--rwed 2020-02-02 22:22:22.00")
                     if args.incremental:
                         # The updater generates its own script after comparison.
                         Path(clone_path, "clone-progress").unlink(missing_ok=True)
+                    elif args.stage_id:
+                        # The legacy full clone has no guest success signal. Use the
+                        # same checked format/copy/wait sequence as incremental rebuilds.
+                        root = Path(clone_path)
+                        (root / "cloner-temp").mkdir(exist_ok=True)
+                        shutil.copyfile(root / "DH0/C/Wait", root / "image-update-wait")
+                        script = make_script(pfs_partitions, [], ["DH0", "DH1"], True, args.stage_id)
+                        Path(clone_script_output).write_text(script, encoding="latin-1")
                     else:
                         progress_lines = make_clone_progress_lines(clone_path)
                         write_clone_progress(clone_path, progress_lines)
@@ -2106,6 +2132,12 @@ def main():
 
         if current_append_inputs is not None:
             workspace_state["append_inputs"] = current_append_inputs
+        if args.stage_id:
+            workspace_state["completed_stage"] = {
+                "id": args.stage_id, "config": config_base_name, "profile": args.chipset_profile,
+                "mode": "prepare" if args.prepare_only else "incremental" if args.incremental else "full",
+                "arguments": sys.argv[1:],
+            }
         save_workspace_state(clone_path, workspace_state)
 
         # done
