@@ -11,7 +11,7 @@ Before you start
 ----------------
 * Use AmigaOS 3.0 or later with C:IconX, lowlevel.library and
   diskfont.library. Both editions require active NTSC monitor modes.
-* Keep Data:, AVS:, AGS: and WHD0: free. Run Assign in a Shell to check.
+* Keep AVS:, AGS: and WHD0: free. Run Assign in a Shell to check.
 * Check that your storage driver can reach the whole content volume
   and that its filesystem supports long filenames.
 * Back up saves and favourites before replacing any content. Include

@@ -65,7 +65,7 @@ hardware, libraries or drives.
 Kickstart V37 and V38 are unsupported. You can continue after a warning
 on these systems. The launcher stops on versions earlier than V37.
 
-In a Shell, run Assign. Portable needs Data:, AVS:, AGS: and WHD0:
+In a Shell, run Assign. Portable needs AVS:, AGS: and WHD0:
 to be free. If another application uses one of them, close it and
 check again. Leave any mappings needed by your system intact.
 
@@ -538,8 +538,8 @@ WHD2: mappings remain available.
 * Missing drawer or file. Check the HDF root or the extraction drawer
   for AVS/AVS, AVS-MedRes/AVS, WHD and Runtime. For the LHA, check
   the six script bits in @{"Getting started" LINK START}.
-* Assign unavailable. Run Assign and check Data:, AVS:, AGS: and
-  WHD0:. Resolve the conflict before starting Portable again.
+* Assign unavailable. Run Assign and check AVS:, AGS: and WHD0:.
+  Resolve the conflict before starting Portable again.
 * Save drawer unavailable. Check that the @{"destination" LINK SAVES} is mounted,
   writable and has free space.
 * No NTSC driver or blank screen. See @{"Display problems" LINK ISSUES}.
