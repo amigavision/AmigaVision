@@ -23,7 +23,7 @@ class PortableBuildTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
         self.content = self.root / 'DH1'
         self.boot = self.root / 'DH0'
         self.boot.mkdir()
