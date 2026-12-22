@@ -194,7 +194,7 @@ body:
  dc.b 'Use left/right on your controller, keyboard arrows',10
  dc.b 'or mouse to select.',10,10
  dc.b "If you don't know what any of this means, pick Digital.",0
-gadgets: dc.b 'Digital: Emulator/HDMI/MiSTer|Analog: Scaler/15kHz/MiSTer',0
+gadgets: dc.b 'Digital: Emulator/HDMI/31kHz|Analog: MiSTer/Scaler/15kHz',0
 dos_name: dc.b 'dos.library',0
 intuition_name: dc.b 'intuition.library',0
 lowlevel_name: dc.b 'lowlevel.library',0
