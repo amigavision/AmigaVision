@@ -1,0 +1,21 @@
+{
+  "page": "https://gamesdb.launchbox-app.com/games/images/146787-gg-aleste-3",
+  "images": [
+    {
+      "slot": 2,
+      "url": "https://images.launchbox-app.com/beb59869-0c62-465b-acd6-215f1cefa068.png",
+      "size": [
+        160,
+        144
+      ]
+    },
+    {
+      "slot": 3,
+      "url": "https://images.launchbox-app.com/19461b34-e080-4f9c-bf30-3de9363059e6.png",
+      "size": [
+        160,
+        144
+      ]
+    }
+  ]
+}
