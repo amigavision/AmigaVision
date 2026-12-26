@@ -343,7 +343,8 @@ def stage_delta(workspace, selected):
     return root
 
 
-def make_script(partitions, remove, copied_volumes, full, token):
+def make_script(partitions, remove, copied_volumes, full, token, *,
+                volume_names=PARTITIONS, extra_commands=()):
     lines = ['Stack 65536', 'Assign T: tmp:cloner-temp', 'FailAt 21', 'Echo "" >RAM:OK']
     def checked(command):
         name, _, arguments = command.partition(' ')
@@ -352,8 +353,8 @@ def make_script(partitions, remove, copied_volumes, full, token):
                       ' UAEquit', ' Quit 20', 'EndIf'])
     if full:
         for volume, _ in partitions:
-            lines.append(f'Echo "Formatting {volume}: {PARTITIONS[volume]}..."')
-            checked(f'pfsformat drive {volume}: name "{PARTITIONS[volume]}" quick noicons filenamesize=96 <RAM:OK')
+            lines.append(f'Echo "Formatting {volume}: {volume_names[volume]}..."')
+            checked(f'pfsformat drive {volume}: name "{volume_names[volume]}" quick noicons filenamesize=96 <RAM:OK')
     else:
         lines.append(f'Echo "Incremental update: {len(remove)} replaced/deleted paths"')
         for rel in remove:
@@ -362,6 +363,8 @@ def make_script(partitions, remove, copied_volumes, full, token):
         source = f'tmp:{volume}/#?' if full else f'tmp:image-update-delta/{volume}/#?'
         lines.append(f'Echo "Copying {volume}: {"full payload" if full else "changes only"}..."')
         checked(f'Copy {source} {volume}: ALL CLONE QUIET')
+    for command in extra_commands:
+        checked(command)
     # PFS has delayed writes; the marker must be the final step before UAEquit.
     checked('tmp:image-update-wait 5')
     lines.extend([f'Echo "OK {token}" >tmp:image-update.status', 'UAEquit'])

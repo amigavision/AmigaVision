@@ -1,0 +1,624 @@
+@DATABASE "AmigaVision Portable"
+
+@NODE MAIN "AmigaVision Portable - User Guide"
+
+@{B}AmigaVision Portable@{UB}
+Run the ECS or AGA catalogue from your own Workbench.
+
+@{B}First launch@{UB}
+@{"Using your own Workbench" LINK INTRO}   What changes on your system
+@{"Requirements" LINK REQUIREMENTS}               AmigaOS, NTSC and storage
+@{"Getting started" LINK START}            Mount the HDF or extract the LHA
+@{"Playing a title" LINK RUN}            Search, return and quit
+
+@{B}Your setup@{UB}
+@{"Saves and favourites" LINK SAVES}       Find and back up your files
+@{"Choosing a save drawer" LINK READONLY}     Keep saves off the content disk
+@{"WHDLoad and Kickstarts" LINK RUNTIME}     Use your existing configuration
+@{"Display and music" LINK DISPLAY}          Choose High or Medium
+@{"MiSTer and NTSC50" LINK VIDEO}          Display limits and title timing
+@{"Shell use" LINK SHELL}                  Launch from the command line
+
+@{B}Help@{UB}
+@{"Display problems" LINK ISSUES}           Screen modes and recovery
+@{"Troubleshooting" LINK TROUBLE}            Startup, diagnostics and cleanup
+@{"Credits and licences" LINK CREDITS}
+
+For a plain-text quick start, open ReadMe.txt.
+
+@ENDNODE
+
+@NODE INTRO "Using your own Workbench"
+
+Portable lets you play games and demos from your existing Workbench.
+Use it if you already manage your Amiga's storage, monitor drivers
+and assigns. If you're new to AmigaOS, start with a pre-built bootable
+AmigaVision image from https://amiga.vision.
+
+Choose ECS or AGA to match your hardware and catalogue. AGA titles
+require AGA hardware or emulation. Both editions offer High and
+Medium menu resolutions.
+
+@{B}What stays on my Amiga?@{UB}
+
+Portable needs no startup script changes. It sets up temporary
+assigns and search paths when you launch it and removes them on
+normal exit. Libraries already loaded into memory can remain there.
+
+Menu settings can stay on this Amiga in ENV: and ENVARC:. Taking
+the content disk to another machine may leave those choices behind.
+Before you change disks, check @{"Saves and favourites" LINK SAVES}.
+
+@{"Requirements" LINK REQUIREMENTS}    @{"Getting started" LINK START}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE REQUIREMENTS "Requirements"
+
+@{B}Workbench@{UB}
+
+Boot your usual AmigaOS 3.0 or later system (Kickstart V39 or later).
+For the Workbench icons you need C:IconX. Your system must provide
+lowlevel.library and diskfont.library. Some titles need additional
+hardware, libraries or drives.
+
+Kickstart V37 and V38 are unsupported. You can continue after a warning
+on these systems. The launcher stops on versions earlier than V37.
+
+In a Shell, run Assign. Portable needs AVS:, AGS: and WHD0:
+to be free. If another application uses one of them, close it and
+check again. Leave any mappings needed by your system intact.
+
+@{B}NTSC monitor modes@{UB}
+
+Both High and Medium require active NTSC modes, even on a PAL Amiga.
+You can keep your usual Workbench screen mode.
+
+On a standard Workbench 3.x system, check DEVS:Monitors for NTSC.
+If needed, copy the NTSC monitor driver and its icon there from
+SYS:Storage/Monitors. Reboot and check that NTSC modes appear in
+ScreenMode preferences. You don't have to select one for Workbench.
+
+@{B}Storage@{UB}
+
+Your driver must safely address the entire content volume. Even a
+small partition can extend past an older driver's 4 GiB limit. Check
+your controller, driver and partition layout before writing to it.
+
+The catalogue and titles need long filenames. Your Workbench boot
+volume can use traditional FFS. For a separate save volume, check
+@{"the requirements for favourites" LINK SAVES} as well.
+
+@{"Getting started" LINK START}    @{"Display problems" LINK ISSUES}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE START "Getting started"
+
+Back up your saves and favourites before replacing content. Choose
+one of the two methods below. Both include the Portable launcher,
+its Runtime drawer and the Kickstart files used by WHDLoad.
+
+@{B}Portable HDF - a complete content disk@{UB}
+
+The HDF already contains the catalogue and Portable. If the filename
+ends in .hdf.xz, decompress it to .hdf first.
+
+Attach the HDF as a writable secondary hard disk using its Rigid Disk
+Block (RDB). Boot from your usual system disk. The HDF has one PFS3
+partition, AVPECS: or AVPAGA:, and cannot boot on its own.
+
+If you see a request to initialise or format the disk, cancel it.
+Check that you attached the whole HDF in RDB mode.
+
+@{B}LHA overlay - for an existing catalogue@{UB}
+
+Use a fresh copy of the current AmigaVision content from the same
+edition and build as the overlay. The archive adds Portable to that
+copy. It cannot update older menus, artwork or title scripts.
+
+Find the drawer that already contains AVS, AVS-MedRes and WHD.
+Extract directly into it. For example, if that drawer is
+Games:AmigaVision and your archive is RAM:overlay.lha, use native
+LhA 2.15 in a Shell, substituting your own paths.
+
+    LhA -a -m x RAM:overlay.lha Games:AmigaVision/
+
+Preserve Amiga protection bits and file comments. Use List in the
+installation drawer and in Runtime/C. Look for the s protection bit
+on these six files.
+
+    AmigaVision Portable
+    AV-Portable (Debug)
+    Runtime/C/avs-cd
+    Runtime/C/avs-notify
+    Runtime/C/setvmode
+    Runtime/C/avs-vadjust
+
+If any script bit is missing, extract again with native LhA 2.15.
+
+@{B}Where to find the icons@{UB}
+
+HDF   AmigaVision Portable appears on the Workbench desktop.
+      Open the AmigaVision ECS or AmigaVision AGA volume to find
+      AV-Portable (Debug).
+
+LHA   Both icons are in the drawer where you extracted the overlay.
+
+Keep Runtime, AVS, AVS-MedRes and WHD together.
+
+@{"Playing a title" LINK RUN}    @{"Saves and favourites" LINK SAVES}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE RUN "Playing a title and returning to Workbench"
+
+The menu runs full screen. Before launching, check
+@{"where your saves go" LINK SAVES} and finish any work in Workbench.
+
+1. HDF   Double-click AmigaVision Portable on the Workbench desktop.
+   LHA   Open the drawer where you extracted the overlay and
+         double-click AmigaVision Portable.
+
+2. Portable sets up temporary assigns and search paths and loads
+   your preferences. If the save reminder appears, read it and
+   press Return to open the menu.
+
+3. Choose a title or press / to search the catalogue. Use your
+   WHDLoad QuitKey to return to the menu from a WHDLoad title.
+   You can change the key in Options. Other titles have their own
+   exit controls.
+
+4. Choose Exit to Workbench when finished. Portable removes the
+   assigns and search paths it added. Keep the volume mounted and
+   leave assigns unchanged until the launcher closes.
+
+To put the launcher on the desktop after extracting the LHA, select
+its icon in the drawer and choose Icons > Leave Out. With either
+format, select the desktop icon and choose Icons > Put Away to
+return it to its original location.
+
+@{B}Start with your favourites@{UB}
+
+Choose Options > Start With and select Favorites or Main Menu.
+The choice takes effect next time you start Portable. Back returns
+to the main menu even if your list is empty.
+
+If the wrong menu opens, quit to Workbench and check
+Saves:AVSLauncherStart. When present, it takes priority over
+ENV:AVSLauncherStart.
+
+@{"Display and music" LINK DISPLAY}    @{"Troubleshooting" LINK TROUBLE}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE SAVES "Saves and favourites"
+
+Your favourites and game saves can be on different volumes. To keep
+both outside the catalogue, see @{"Choosing a save drawer" LINK READONLY}.
+You can do this even when your content disk is writable.
+
+@{B}Where are my favourites?@{UB}
+
+AmigaVision stores favourites in WHDSaves:Favorites. Portable
+chooses the drawer behind WHDSaves: when you launch it.
+
+1. If WHDSaves: exists, Portable uses it.
+2. Otherwise, if Saves: exists, Portable uses Saves:WHDSaves.
+3. If neither exists, it uses WHDSaves beside Runtime.
+
+In cases 2 and 3, Portable creates the drawer if needed. The
+temporary assign disappears on exit. The drawer and its contents
+remain. If Portable cannot open the chosen drawer, it stops.
+
+To find the drawer, run @{"AV-Portable (Debug)" LINK TROUBLE} and choose Exit to
+Workbench from the menu. Read the last "WHDSaves destination" line
+in RAM:AmigaVision-Portable.log. Open the path shown there and look
+inside Favorites.
+
+@{B}Where do WHDLoad games save?@{UB}
+
+Before launching, look for SavePath in S:WHDLoad.prefs if you have
+that file. SavePath sets the default location for WHDLoad saves.
+Individual titles can override it. Having a WHDSaves: assign alone
+does not redirect game saves.
+
+* SavePath=WHDSaves: puts each game's saves in its own drawer
+  alongside Favorites. The @{"bundled preferences" LINK RUNTIME} use this setting.
+* SavePath=Work:GameSaves puts game saves under Work:GameSaves.
+  Favourites still go to WHDSaves:Favorites.
+* Without an active SavePath, saves can stay in the game's own
+  data drawer.
+
+WHDLoad normally names the game's subdrawer from its Slave. SaveDir
+lets you choose a different name for an individual title. It only
+applies with SavePath. Leave SaveDir out of S:WHDLoad.prefs.
+
+@{B}Before replacing content@{UB}
+
+Back up the favourites drawer and every location where your games
+save, including any saves in game drawers. Keep the old copy until
+you can reload a game and open your favourites on the new setup.
+Back up content before using any menu option that removes titles.
+
+@{B}Missing names or artwork in Favorites@{UB}
+
+Use writable storage with soft links and filenames of at least 37
+bytes. A 30-byte name can gain a -QR.iff suffix. Traditional FFS
+has a 30-byte limit. Upgrading AmigaOS leaves that limit in place.
+
+Use a suitable PFS3 volume or long-name FFS (DOS/7) on a compatible
+system. Portable does not check the filename limit. See
+@{"Choosing a save drawer" LINK READONLY} or @{"PFS3 filename settings" LINK PFS3}.
+
+@{"Show the save reminder again" LINK REMINDER}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE READONLY "Choosing a save drawer"
+
+Keeping saves on a separate volume makes it easier to replace a
+writable content disk or use the same saves with a new catalogue.
+You can also use a different drawer on an existing volume.
+
+@{B}Choose where to keep favourites@{UB}
+
+Before launching Portable, run Assign in a Shell. If WHDSaves:
+already points where you want it, skip to the WHDLoad setting below.
+
+If WHDSaves: is free, replace Work: with your volume in this example.
+Skip MakeDir if the drawer already exists.
+
+    MakeDir Work:AmigaVision-Saves
+    Assign WHDSaves: Work:AmigaVision-Saves
+
+The assign lasts until reboot. To restore it at every boot, add
+just the Assign line to S:User-Startup after the volume is mounted.
+Use a volume that will be available when that line runs. Leave any
+existing WHDSaves: setup intact unless you intend to change it.
+
+@{B}Point WHDLoad at the same drawer@{UB}
+
+The @{"bundled preferences" LINK RUNTIME} already direct saves to WHDSaves:.
+If you manage your own S:WHDLoad.prefs and want the same behaviour,
+add or update the SavePath line. Keep your other settings.
+
+    SavePath=WHDSaves:
+
+Your file applies across the system. If you use WHDLoad outside
+Portable, make sure WHDSaves: is available then too.
+
+Changing an assign or SavePath does not move existing files. Back
+them up and copy them separately, preserving drawer names, soft links
+and file attributes. Check that you can reload a game and open your
+favourites before removing the old copy.
+
+@{B}Read-only media and network shares@{UB}
+
+Set up a writable destination first. Some titles and menu options
+still write to the catalogue. Use a writable copy of the content
+if you need those features.
+
+@{"Saves and favourites" LINK SAVES}    @{"WHDLoad and Kickstarts" LINK RUNTIME}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE PFS3 "PFS3 filename settings"
+
+@{B}Only for an existing PFS3 volume with a low filename limit@{UB}
+
+Skip this if your favourites and artwork already keep their full
+names. The Portable HDF already supports long names. For a
+different filesystem, choose a suitable @{"save destination" LINK READONLY}.
+
+The setfnsize command changes the whole volume. If you are unsure
+of the filesystem or the volume name, stop here.
+
+1. After quitting Portable, locate the save drawer using the
+   @{"debug log" LINK TROUBLE}. Confirm the volume name and PFS3 filesystem in
+   your disk configuration. Close programs using the volume and
+   back it up before continuing.
+
+2. In a Shell, change to the Portable installation drawer. Replace
+   "My PFS3 Volume:" with the exact volume name, including the colon.
+   Use the volume name even if you usually access it via WHDSaves:.
+
+    Runtime/C/setfnsize "My PFS3 Volume:" 107
+    Echo $RC
+
+3. A return code of 0 indicates success. If the command fails, stop
+   and check the volume and filesystem before making more changes.
+
+4. Start Portable, add a favourite with a long name and choose
+   Exit to Workbench. Open Favorites in the drawer from step 1.
+   Check the full filenames, including any -QR.iff suffix. Relaunch
+   Portable and check that the artwork appears.
+
+@{"Saves and favourites" LINK SAVES}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE RUNTIME "WHDLoad and Kickstarts"
+
+@{B}Which WHDLoad will run?@{UB}
+
+Run Which WHDLoad in your usual Shell before starting Portable.
+If WHDLoad is already on your command path, Portable uses it. This
+includes a PiStorm wrapper. Otherwise it makes the copy in
+Runtime/WHDLoad available for the session.
+
+If neither is available, you can still use the menu and some native
+titles. Individual games may require a newer version of WHDLoad.
+
+@{B}Which preferences apply?@{UB}
+
+* If you have S:WHDLoad.prefs, it takes priority even when Portable
+  supplies WHDLoad. Portable leaves your file unchanged.
+* If Portable supplies WHDLoad and you have no preferences file,
+  it uses Runtime/S/WHDLoad.prefs for the session. Both editions
+  set SavePath=WHDSaves:. The ECS copy also sets NoAutoVec.
+* If you supply WHDLoad without a preferences file, Portable leaves
+  that arrangement alone. Check @{"where your games save" LINK SAVES}.
+
+@{B}A title asks for a Kickstart file@{UB}
+
+The HDF and the LHA each include seven Kickstart ROMs with matching
+.RTB files in Runtime/Devs/Kickstarts. These are for WHDLoad games.
+Your Amiga still boots with its own Kickstart.
+
+WHDLoad 17.0 and later can use WHDCOMMON:. If that name is free,
+Portable assigns it to the bundled Kickstarts until you quit.
+
+If you already have WHDCOMMON:, Portable keeps your search order
+without adding the bundled drawer. Check that the requested ROM and
+its matching .RTB are accessible through your existing setup.
+If you manage the assign yourself, you can include the bundled
+drawer in it. Use the actual path on the mounted volume.
+
+@{"Choosing a save drawer" LINK READONLY}    @{"Troubleshooting" LINK TROUBLE}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE DISPLAY "Display and menu music"
+
+@{B}Changing the menu resolution@{UB}
+
+Use Options > Launcher Res to switch between High and Medium.
+Both use NTSC monitor modes. High is the default. Keep the AVS and
+AVS-MedRes drawers together when moving the installation.
+
+If the wrong resolution appears, quit to Workbench and check
+Saves:AVSLauncherResolution. When present, it takes priority over
+ENV:AVSLauncherResolution.
+
+Other menu choices can stay on your Amiga. ENV: holds the active
+settings and ENVARC: holds settings restored at boot.
+
+Use your own display controls for refresh rate and scaling.
+Avoid Launcher Refresh on AGA, MiSTer Overscale and Force NTSC50.
+These controls can change settings even if the picture looks the
+same. See @{"Display problems" LINK ISSUES} for recovery.
+
+@{B}Returning from a native title@{UB}
+
+The AVSVMode setting selects the video mode on return from a native
+title. Portable uses ntsc if ENV:AVSVMode is absent. If your setup
+needs PAL on return, set the active value before launching.
+
+    SetEnv AVSVMode pal
+
+Use ntsc to switch back. This setting is independent of the menu
+resolution and your Workbench screen mode.
+
+@{B}Menu music@{UB}
+
+Use Options to turn menu music on or off. Portable honours your
+current choice. If you have no active preference, music starts off.
+If the menu fails to open after you turn music on, wait for Portable
+to close and try this in a Shell before the next launch.
+
+    SetEnv AVS/mod_play_disabled 1
+
+This turns off menu music for the current boot. Check that your
+system can load ptreplay.library before enabling music again.
+
+@{"Display problems" LINK ISSUES}    @{"MiSTer and NTSC50" LINK VIDEO}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE VIDEO "MiSTer and NTSC50"
+
+@{B}Title timing@{UB}
+
+For normal play, leave Options > Video Mode on Default. Each title
+then uses its own timing. The menu's NTSC monitor requirement is
+separate. There is no need to force NTSC to open the menu.
+
+NTSC50 uses PAL timing at 50 Hz. A title can run at the expected
+speed but look different without the MiSTer picture adjustment.
+
+@{B}If you chose Force NTSC50@{UB}
+
+This option forces PAL timing for WHDLoad and native titles, even on
+a real Amiga. The override survives a reboot. Select Options >
+Video Mode > Default to clear whdlvmode and force_ntsc50 from ENV:
+and ENVARC:. If you previously used Force PAL or Force NTSC, select
+that choice again.
+
+@{B}MiSTer support@{UB}
+
+Portable leaves scaling and calibration to your MiSTer configuration.
+Creating a MiSTer: assign does not enable AmigaVision's automatic
+zoom and positioning for each title. For those features, use the
+pre-built AmigaVision image for MiSTer.
+
+Output and MiSTer Overscale are intended for MiSTer.
+Portable does not apply these display adjustments.
+
+Portable needs no MiSTer: assign. If you already have a writable
+MiSTer: share, games and demos can write their names to
+MiSTer:ags_current and clear it on return.
+
+@{"Display and music" LINK DISPLAY}    @{"Display problems" LINK ISSUES}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE ISSUES "Display problems"
+
+@{B}The launcher cannot open its screen@{UB}
+
+Check for NTSC modes in ScreenMode preferences after rebooting.
+Portable looks for DEVS:Monitors/NTSC or SYS:Monitors/NTSC. Finding
+the file alone does not activate the modes. On Workbench 3.x use
+DEVS:Monitors as described in @{"Requirements" LINK REQUIREMENTS}.
+
+If the content was previously switched to 31 kHz, the background
+may need DBLPAL. Try a fresh copy of the matching content with its
+original backgrounds. Keep a backup of your saves and favourites.
+
+@{B}A 31 kHz prompt appears on AGA@{UB}
+
+Choose Cancel. To change resolution, use Options > Launcher Res.
+Launcher Refresh can change ENV:AVSLauncherFrequency without loading
+a monitor driver or changing the background. If you changed it,
+restore your previous display settings before trying again.
+
+@{B}Games run at the wrong speed@{UB}
+
+Check Options > Video Mode. If you accidentally selected Force
+NTSC50, see @{"restoring title timing" LINK VIDEO}.
+
+@{B}The display changes despite my settings@{UB}
+
+If you have AmigaVision commands installed already, check for them
+in a Shell before launching Portable.
+
+    Which avs-vadjust
+    List S:avs-launcher-frequency
+
+An existing command can take priority over the copies in Runtime.
+Your own helpers can adjust scaling or switch modes. If they do,
+check their configuration. Portable cannot undo changes they make.
+
+@{"Display and music" LINK DISPLAY}    @{"Troubleshooting" LINK TROUBLE}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE SHELL "Shell use"
+
+Open a dedicated Shell. Replace Games:AmigaVision with the drawer
+that contains AmigaVision Portable and Runtime.
+
+    CD "Games:AmigaVision"
+    Stack 16384
+    Execute "AmigaVision Portable"
+
+For a diagnostic session, use this last line instead.
+
+    Execute "AmigaVision Portable" DEBUG
+
+After leaving AmigaVision, read any messages and close that Shell
+with EndShell. This discards the local command path and aliases.
+Leave the volume mounted and assigns unchanged during a session.
+
+Portable maps WHD0: to its WHD drawer. The title search checks
+WHD0:, WHD1: and WHD2: in that order. Your existing WHD1: and
+WHD2: mappings remain available.
+
+@{"Troubleshooting" LINK TROUBLE}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE TROUBLE "Troubleshooting"
+
+@{B}Portable won't start@{UB}
+
+* Missing desktop icon. Open the HDF volume or the drawer where you
+  extracted the LHA and look for AmigaVision Portable there.
+* Missing drawer or file. Check the HDF root or the extraction drawer
+  for AVS/AVS, AVS-MedRes/AVS, WHD and Runtime. For the LHA, check
+  the six script bits in @{"Getting started" LINK START}.
+* Assign unavailable. Run Assign and check AVS:, AGS: and WHD0:.
+  Resolve the conflict before starting Portable again.
+* Save drawer unavailable. Check that the @{"destination" LINK SAVES} is mounted,
+  writable and has free space.
+* No NTSC driver or blank screen. See @{"Display problems" LINK ISSUES}.
+
+@{B}A title, font or library is missing@{UB}
+
+Check that your overlay and catalogue are from the same edition and
+build. For a missing ROM or a WHDLoad error, check
+@{"WHDLoad and Kickstarts" LINK RUNTIME}.
+
+Your system's commands, libraries and fonts take priority. Portable
+can supply AmigaVision bitmap fonts, ptreplay.library for menu music
+and parm.library. Some magazines need WBRun and parm.library V9 or
+later. An older library may still be in memory after you replace it.
+
+@{B}Getting a diagnostic log@{UB}
+
+Open AV-Portable (Debug) in Workbench or use the @{"Shell" LINK SHELL} command.
+Read the console before pressing Return. Early errors and the final
+session lock message may appear only there.
+
+The debug icon appends to RAM:AmigaVision-Portable.log. Normal
+launches leave it alone. Once back in Workbench, read the latest
+session in a Shell.
+
+    Type RAM:AmigaVision-Portable.log
+
+If the log cannot be opened, check the console. Copy the log and
+note any errors or return codes before rebooting.
+
+@{B}Interrupted session or incomplete cleanup@{UB}
+
+Reboot AmigaOS before trying again if a session was interrupted,
+cleanup failed or a previous session prevents Portable from starting.
+
+If Workbench is available, save your work and copy any diagnostic
+log out of RAM: before rebooting. If the full-screen menu has
+stopped responding, you may need to reset the Amiga. Unsaved work
+and files in RAM: will be lost.
+
+Do not delete RAM:AmigaVision-Portable.running to force a restart.
+This can leave temporary assigns from the interrupted session in
+place.
+
+@{"Save reminder" LINK REMINDER}    @{"Requirements" LINK REQUIREMENTS}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE REMINDER "Showing the save reminder again"
+
+Pressing Return acknowledges the reminder on this Amiga. Portable
+does not check your volume's filename limit or where each game saves.
+Changing your save drawer leaves the acknowledgement in place.
+
+To see the reminder on your next launch, quit Portable and remove
+the active and archived acknowledgement files in a Shell.
+
+    Delete ENV:AVS/portable_save_advice_checked QUIET
+    Delete ENVARC:AVS/portable_save_advice_checked QUIET
+
+If the reminder returns on every boot, check that ENVARC:AVS is
+writable so Portable can keep the acknowledgement.
+
+@{"Saves and favourites" LINK SAVES}    @{"Troubleshooting" LINK TROUBLE}    @{"Contents" LINK MAIN}
+
+@ENDNODE
+
+@NODE CREDITS "Credits and licences"
+
+Visit https://amiga.vision for AmigaVision credits, project details
+and pre-built bootable images.
+
+Each program, game and ROM remains subject to its own licence.
+Both the HDF and the LHA contain Kickstart ROMs. Keep them private
+unless you have permission to share all the included files.
+
+For the menu music library, see Runtime/Libs/ptreplay.readme.
+For setfnsize, see Runtime/C/setfnsize-license.txt.
+
+@{"Contents" LINK MAIN}
+
+@ENDNODE

@@ -220,8 +220,15 @@ def clonefile_tree(src: str, dst: str) -> bool:
     )
     return result.returncode == 0
 
-def clone_tree(src: str, dst: str):
+def clone_tree(src: str, dst: str, *, independent=False):
     if clonefile_tree(src, dst):
+        return
+    if independent:
+        # Replacing a previously linked layer in place would modify its provider.
+        def replace(source, target):
+            Path(target).unlink(missing_ok=True)
+            return shutil.copy2(source, target)
+        shutil.copytree(src, dst, dirs_exist_ok=True, copy_function=replace)
         return
     try:
         linktree(src, dst)
@@ -406,8 +413,7 @@ def yaml_load(yaml_path: str):
 # -----------------------------------------------------------------------------
 # database functions
 
-def get_db(verbose: bool):
-    sqlite3_path = "data/db/titles.sqlite3"
+def get_db(verbose: bool, sqlite3_path="data/db/titles.sqlite3"):
     csv_path = "data/db/titles.csv"
 
     update_sqlite3 = False
