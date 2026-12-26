@@ -5,6 +5,8 @@ TAG=b'QRBUSY02'
 HOOKS=(0x3a0c,0x3e38)
 
 def remove_patch(data):
+ from patch_ecs_qr_pen import remove_patch as remove_pen
+ data=remove_pen(data)
  from patch_thumbnail_publish import remove_patch as remove_publish
  data=remove_publish(data)
  end=32+struct.unpack_from('>I',data,28)[0]*4
