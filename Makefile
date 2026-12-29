@@ -81,6 +81,7 @@ MAKE_MANIFESTS_CMD = pipenv run build/avs_index.py --make-manifests --only-missi
 MAKE_LISTINGS_CMD = $(PYTHON) build/generate_listings.py "$(subst ",,${AVSTEMP})/DH1/AVS-MedRes" "$(subst ",,${DISTRO_LISTINGS_DIR})"
 define FINALIZE_MAIN_IMAGE
 test -f "$(subst ",,${AMIGAVISION_HDF})"
+@$(MAKE_LISTINGS_CMD)
 @echo "Removing completed main temp workspace..."
 @rm -rf "$(subst ",,${AVSTEMP})"
 endef
@@ -312,6 +313,11 @@ sync-images:
 distro-listings:
 	$(call print-start-time)
 	@set -e; \
+	dir="$(subst ",,${DISTRO_LISTINGS_DIR})"; hdf="$(subst ",,${AMIGAVISION_HDF})"; \
+	if [ -s "$$dir/games.txt" ] && [ -s "$$dir/demos.txt" ] && \
+	   [ ! "$$hdf" -nt "$$dir/games.txt" ] && [ ! "$$hdf" -nt "$$dir/demos.txt" ]; then \
+		echo "Reusing listings: $$dir"; exit 0; \
+	fi; \
 	workspace=$$(mktemp -d /tmp/amigavision-listings.XXXXXX); \
 	trap 'rm -rf "$$workspace"' EXIT; \
 	pipenv run build/avs_imager.py $(BASE_IMAGE_ARGS) -c configs/AmigaVision.yaml --all-games --all-demoscene --only-avs-tree --no-build-cache --temp-dir "$$workspace/tree"; \
@@ -321,7 +327,11 @@ distro-listings:
 
 listings:
 	$(call print-start-time)
-	@$(MAKE_LISTINGS_CMD)
+	@if [ -d "$(subst ",,${AVSTEMP})/DH1" ]; then \
+		$(MAKE_LISTINGS_CMD); \
+	else \
+		$(MAKE) distro-listings; \
+	fi
 
 sqlite:
 	$(call print-start-time)
@@ -467,14 +477,10 @@ distros:
 
 make-distros: distros
 
-mister:
-	$(call print-start-time)
-	@$(MAKE_LISTINGS_CMD)
+mister: distro-listings
 	@$(DISTRO_PACKAGE_PROMPT) mister
 
-emulators:
-	$(call print-start-time)
-	@$(MAKE_LISTINGS_CMD)
+emulators: distro-listings
 	@$(DISTRO_PACKAGE_PROMPT) $(if $(filter 0,$(EMULATORS_ARCHIVE)),--skip-emulator-archive,$(if $(filter 1,$(EMULATORS_ARCHIVE)),--emulator-archive)) emulators
 
 mini:

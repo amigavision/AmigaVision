@@ -46,6 +46,7 @@ package_args=()
 all_packages=false
 archive_choice_explicit=false
 main_hdf=""
+listings_dir=""
 ecs_hdf=""
 mini_hdf=""
 output_dir="${DISTRO_OUT:-${AVSDEST:-$HOME/Developer/AV-Output}/distros}"
@@ -74,8 +75,9 @@ while [[ $# -gt 0 ]]; do
       package_args+=("$1" "$2")
       shift 2
       ;;
-    --main-hdf|--ecs-hdf|--mini-hdf)
+    --main-hdf|--ecs-hdf|--mini-hdf|--listings-dir)
       case "$1" in
+        --listings-dir) listings_dir="$2" ;;
         --main-hdf) main_hdf="$2" ;;
         --ecs-hdf) ecs_hdf="$2" ;;
         --mini-hdf) mini_hdf="$2" ;;
@@ -241,15 +243,16 @@ if [[ "$build_all" == true ]]; then
     ensure_image "$mini_hdf" AmigaVision-Mini.hdf mini-image mini_hdf
   fi
   if needs_package mister || needs_package emulators; then
-    "${MAKE:-make}" distro-listings "DISTRO_DATE=$date_stamp" "DISTRO_OUT=$output_dir" \
-      "DISTRO_LISTINGS_DIR=$work_dir/listings"
+    listings_dir="${listings_dir:-$(dirname "$main_hdf")/listings}"
+    "${MAKE:-make}" distro-listings "AMIGAVISION_HDF=$main_hdf" "DISTRO_DATE=$date_stamp" "DISTRO_OUT=$output_dir" \
+      "DISTRO_LISTINGS_DIR=$listings_dir"
   fi
   # Image building above keeps its native workspace/cache settings. Only the
   # packaging phase uses the selected output drive for default scratch files.
   mkdir -p "$work_dir/tmp"
   export TMPDIR="$work_dir/tmp" TMP="$work_dir/tmp" TEMP="$work_dir/tmp"
   package_args+=(--main-hdf "$main_hdf" --ecs-hdf "$ecs_hdf" --mini-hdf "$mini_hdf"
-                 --listings-dir "$work_dir/listings")
+                 --listings-dir "${listings_dir:-$work_dir/listings}")
   # A complete distro run always publishes compressed release artifacts.
   package_args+=(--archive --emulator-archive)
   archive_choice_explicit=true
