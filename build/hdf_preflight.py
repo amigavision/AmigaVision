@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
-"""Read-only release check for the saved first-boot display choice.
+"""Check and optionally reset saved first-boot display choices.
 
-Only reads the RDB and PFS3 metadata needed for one path, using Python's standard
-library. On-disk layout references: tonioni/pfs3aio pfs3disk.h, anodes.c and
+Inspection reads RDB and PFS3 metadata. Writes use the Amiberry cloner.
+On-disk layout references: tonioni/pfs3aio pfs3disk.h, anodes.c and
 directory.c (https://github.com/tonioni/pfs3aio). This is not a general PFS tool.
 """
 import argparse
+import os
+import shutil
+import subprocess
 from pathlib import Path
 import struct
 import sys
+import tempfile
+
+from user_paths import normalize_path
 
 
-PREFERENCE = 'Prefs/Env-Archive/Prefs/AVSLauncherFrequency'
+PREFS = 'Prefs/Env-Archive/Prefs'
+PREFERENCES = ('AVSLauncherFrequency', 'AVSResolutionSetup')
+CLONER = Path(__file__).resolve().parents[1] / 'data/cloner'
 
 
 def u32(data, offset):
@@ -83,27 +91,86 @@ class BootVolume:
                 pos += data[pos]
         return None
 
-    def has_preference(self):
+    def preferences(self):
         directory = 5  # ANODE_ROOTDIR
-        for name in PREFERENCE.encode('ascii').split(b'/'):
+        for name in PREFS.encode('ascii').split(b'/'):
             directory = self.find(directory, name)
             if directory is None:
-                return False
-        return True
+                return []
+        return [name for name in PREFERENCES if self.find(directory, name.encode('ascii')) is not None]
 
 
-def check_hdf(path):
-    path = Path(path)
+def saved_preferences(path):
     try:
         with path.open('rb') as image:
-            selected = BootVolume(image).has_preference()
-    except (OSError, ValueError, struct.error) as exc:
+            return BootVolume(image).preferences()
+    except (OSError, ValueError, IndexError, struct.error) as exc:
         raise InspectionError(f'Cannot read {path}: {exc}') from exc
-    if selected:
-        raise InspectionError(
-            f'Refusing to package {path}: DH0:{PREFERENCE} exists; '
-            'the first-boot display choice is already saved. Remove this file '
-            'from the source HDF or rebuild the image, then retry packaging.')
+
+
+def reset_preferences(path, names, amiberry, rom):
+    amiberry = Path(normalize_path(amiberry))
+    # Make expands quoted AVSCONTENT inside KICKSTART_ROM.
+    rom = Path(normalize_path(os.fspath(rom).replace('"', '')))
+    for file in (amiberry, rom):
+        if not file.is_file():
+            raise InspectionError(f'Required for display reset: {file}')
+    original = path.stat()
+    with tempfile.TemporaryDirectory(prefix='.display-reset-', dir=path.parent) as tmp:
+        work = Path(tmp)
+        candidate = work / 'target.hdf'
+        if sys.platform != 'darwin' or subprocess.run(
+                ['cp', '-c', str(path), str(candidate)], stderr=subprocess.DEVNULL).returncode:
+            shutil.copy2(path, candidate)
+        shutil.copyfile(CLONER / 'boot.adf', work / 'boot.adf')
+        config = (CLONER / 'template.uae').read_text()
+        for key, value in {'AVSTEMP': work, 'AVSCONTENT': os.environ.get('AVSCONTENT', '').strip('"'),
+                           'KICKSTART_ROM': rom.resolve()}.items():
+            config = config.replace('$' + key, str(value))
+        (work / 'cfg.uae').write_text(config)
+        commands = ['Stack 65536', 'Assign T: RAM:', 'FailAt 21']
+        for name in names:
+            commands.extend([f'DH0:C/Delete DH0:{PREFS}/{name} QUIET',
+                             'If WARN', ' UAEquit', ' Quit 20', 'EndIf'])
+        commands.extend(['DH0:C/Wait 5', 'Echo "OK" >tmp:status', 'UAEquit'])
+        (work / 'clone').write_text('\n'.join(commands) + '\n', encoding='latin1')
+        subprocess.run([str(amiberry.resolve()), '-f', str(work / 'cfg.uae'), '--log'],
+                       stdout=subprocess.DEVNULL, check=True, timeout=300)
+        status = work / 'status'
+        if not status.exists() or status.read_text().strip() != 'OK' or saved_preferences(candidate):
+            raise InspectionError(f'Display reset failed verification for {path}')
+        current = path.stat()
+        if (current.st_ino, current.st_mtime_ns, current.st_size) != (
+                original.st_ino, original.st_mtime_ns, original.st_size):
+            raise InspectionError(f'Source changed during display reset: {path}')
+        candidate.replace(path)
+
+
+def check_hdf(path, *, amiberry=None, rom=None, dry_run=False):
+    path = Path(path).resolve()
+    names = saved_preferences(path)
+    if not names:
+        return
+    message = f'{path} contains saved display preferences in DH0:{PREFS}: {", ".join(names)}'
+    if not dry_run and sys.stdin.isatty():
+        print(message, flush=True)
+        while True:
+            try:
+                answer = input('Remove these files from the source HDF using Amiberry and continue? [Y/n] ').strip().lower()
+            except EOFError:
+                break
+            if answer in ('n', 'no'):
+                break
+            if answer in ('', 'y', 'yes'):
+                try:
+                    reset_preferences(path, names,
+                                      amiberry or os.environ.get('AMIBERRYBIN', '/Applications/Amiberry.app/Contents/MacOS/Amiberry'),
+                                      rom or os.environ.get('KICKSTART_ROM') or os.environ.get('PISTORM_ROM', ''))
+                except (OSError, subprocess.SubprocessError) as exc:
+                    raise InspectionError(f'Cannot reset display preferences in {path}: {exc}') from exc
+                print('First-boot display preferences cleared and verified.')
+                return
+    raise InspectionError(f'Refusing to package: {message}. Remove the listed files or rebuild the HDF.')
 
 
 def main():

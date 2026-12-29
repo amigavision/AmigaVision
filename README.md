@@ -9,6 +9,15 @@ It aims to balance preservation of the historical and current output of the Amig
 Full details are on the [AmigaVision](https://amiga.vision) web site.
 
 
+### Resetting first-boot display choices
+
+When packaging detects `AVSLauncherFrequency` or `AVSResolutionSetup` in
+`DH0:Prefs/Env-Archive/Prefs`, press Enter at the `[Y/n]` prompt to clear the
+saved choices. Close the HDF in any running emulator first. Amiberry runs
+automatically on a private copy, which replaces the source HDF after verification.
+Answering `n` stops packaging and leaves the image unchanged. Dry runs and
+non-interactive builds stop if either preference exists.
+
 ### Experimental PiStorm SD image
 
 `make pistorm` packages the existing AGA HDF for PiStorm32-lite (A1200).
@@ -20,7 +29,34 @@ HDF first. Override
 `PISTORM_HDF`, `PISTORM_ROM`, or `PISTORM_OUTPUT` when needed; the ROM must suit
 the receiving Amiga. The default ROM is `KICKSTART_ROM` from `.env`.
 
-The target downloads checksum-pinned Emu68 1.0.7, WHDLoadWrapper 0.20 and
+Both targets use [Emu68 v26.0](https://github.com/michalsc/Emu68/releases/tag/v26.0).
+AGA uses `Emu68-pistorm.zip` (Pi 3, Pi 4, CM4 or Zero 2). ECS uses
+`Emu68-pistorm-classic.zip`. Pi 5 and CM5 require a separate build.
+
+Keep the supplied `config.txt` and compressed kernel together. Migrate custom
+options to overlays in `config.txt` using `overlays/overlays.md` on the boot
+partition. Emu68 ignores `cmdline.txt` and no longer needs `total_mem=2048`.
+
+**PiStorm16** uses the ECS image. Before first boot, change
+`kernel=Emu68-pistorm-classic.gz` to `kernel=Emu68-pistorm.gz` in `config.txt`.
+The ECS boot partition includes both kernels and the PiStorm16 firmware.
+
+**FrameThrower capture** starts at 1920×1080 at 50 Hz on both images, with
+integer scaling and light scanlines (`sc=3`). Set `sc=4` in `config.txt` to turn
+off scanlines. Native Amiga video works without a capture adapter.
+
+- **If your display cannot show 1080p50**, comment out the two HDMI lines and
+  three `dtparam` lines immediately after `dtoverlay=unicam,boot` on the SD
+  card. This restores automatic HDMI mode and default scaling.
+- **To disable capture**, comment out all six lines including the overlay.
+- **For C790**, disable those six lines and uncomment
+  `dtoverlay=unicam,boot,smooth,type=c790`.
+
+RTG requires
+VideoCore.card 1.5 or newer. PiStorm32-lite users with a Mediator must
+explicitly load compatible FPGA firmware.
+
+The target downloads checksum-pinned Emu68 v26.0, WHDLoadWrapper 0.20 and
 hdf2emu68 source into `data/cache/pistorm`. It requires the normal Pipenv build
 environment, Amiberry, a C compiler and `xz`. Amiberry only installs a small
 overlay on a private HDF copy. The original HDF remains untouched. The overlay
@@ -33,7 +69,7 @@ PiStorm filenames use `AmigaVision-PiStormAGA-<date>.img.xz` or
 `AmigaVision-PiStormECS-<date>.img.xz`.
 All distro packaging targets write these checksum files beside their finished
 release archives. Each checksum refers to the archive itself. The image has
-a 64 MiB FAT32 boot partition and an embedded Amiga RDB partition. All boot files and the embedded HDF are checked
+a 33 MiB FAT32 boot partition and an embedded Amiga RDB partition. All boot files and the embedded HDF are checked
 before compression. Flash the decompressed **whole image** to an SD card.
 This erases the destination card.
 

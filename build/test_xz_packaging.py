@@ -36,7 +36,8 @@ class PackagingTests(unittest.TestCase):
             del args._xz_manifest_dir
             args.output_dir=root; args.archive_tool=None; args.no_xz_reuse=False
             args.only='pi,pistorm-aga'; args.saves_hdf=root/'saves.hdf'; args.skip_emulator_archive=False
-            with patch.object(packaging, 'parse_args', return_value=args), \
+            with patch.object(packaging, 'preflight_hdfs'), \
+                    patch.object(packaging, 'parse_args', return_value=args), \
                     patch.object(packaging, 'find_xz_tool', return_value='xz'), \
                     patch.object(packaging, 'package_amiga', side_effect=ValueError('Source changed')), \
                     patch.object(packaging, 'package_rpi') as pi, \
@@ -126,9 +127,11 @@ class PackagingTests(unittest.TestCase):
                 name='pistorm-ecs' if ecs else 'pistorm-aga'
                 order.append(name); return root/(name+'.xz')
 
-            with patch.object(packaging, 'parse_args', return_value=args), \
+            with patch.object(packaging, 'preflight_hdfs'), \
+                    patch.object(packaging, 'parse_args', return_value=args), \
                     patch.object(packaging, 'find_archive_tool', return_value='7zz'), \
                     patch.object(packaging, 'find_xz_tool', return_value='xz'), \
+                    patch.object(packaging, 'package_mini', side_effect=simple('mini')), \
                     patch.object(packaging, 'package_mister', side_effect=simple('mister')), \
                     patch.object(packaging, 'build_cd32_release', return_value=root/'cd32.zip'), \
                     patch.object(packaging, 'package_cd32_mister', side_effect=simple('cd32')), \
@@ -140,7 +143,7 @@ class PackagingTests(unittest.TestCase):
                     patch.object(packaging, 'write_checksums'):
                 self.assertEqual(packaging.main(), 0)
             self.assertEqual(order, ['amiga', 'pi', 'pistorm-aga', 'ecs', 'pistorm-ecs',
-                                     'mister', 'emulators', 'cd32'])
+                                     'mister', 'emulators', 'cd32', 'mini'])
             self.assertFalse((root/'.build').exists())
 
 
@@ -158,8 +161,11 @@ class PiStormIntegrationTests(unittest.TestCase):
             raw=bytearray(source.read_bytes()); raw[100]^=1
             patched=root/'patched.hdf'; patched.write_bytes(raw)
             boot=root/'boot'; boot.mkdir(); (boot/'kick.rom').write_bytes(b'ROM'*100)
+            firmware=boot/'firmware'/'pistorm'
+            firmware.mkdir(parents=True)
+            (firmware/'firmware_ps32.bin.gz').write_bytes(b'firmware')
             prefix=root/'prefix.img'
-            subprocess.run([str(converter), str(patched), '-fatsize', '64', '-fatdir', str(boot),
+            subprocess.run([str(converter), str(patched), '-fatsize', str(pistorm_image.BOOT_PARTITION_MIB), '-fatdir', str(boot),
                             '-output', str(prefix), '-prefix-only'], check=True, stdout=subprocess.DEVNULL)
             total=pistorm_image.validate(prefix, patched, boot, prefix_only=True)
             expected=prefix.read_bytes()+raw+bytes(total-prefix.stat().st_size-len(raw))

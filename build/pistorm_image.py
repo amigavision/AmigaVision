@@ -23,10 +23,15 @@ import xz_reuse
 ROOT = Path(__file__).resolve().parent.parent
 BOOT_PARTITION_MIB = 33  # Converter minimum; Emu68 + a 1 MiB ROM fit with ample room.
 REV = '64839e73a2e9bc694abfa7a3008129296cf8b194'
+# Upstream reused the old classic filename for newer boards in v26.0.
+EMU68_ARCHIVES = {
+    'pistorm32lite': 'Emu68-pistorm-v26.0.zip',
+    'pistorm': 'Emu68-pistorm-classic-v26.0.zip',
+}
 ASSETS = {
     'hdf2emu68-source.zip': (f'https://github.com/PiStorm/hdf2emu68/archive/{REV}.zip', 'bcab2c71359fca0e3c9a3cbc7a1b5729f1aeb3660a2d2f018c8ace0994943fa7'),
-    'Emu68-pistorm32lite.zip': ('https://github.com/michalsc/Emu68/releases/download/v1.0.7/Emu68-pistorm32lite.zip', '34d4c3a0c4f39afa5846c933c1074bf712b18fe4e9e9b36e16de63bd574f9a12'),
-    'Emu68-pistorm.zip': ('https://github.com/michalsc/Emu68/releases/download/v1.0.7/Emu68-pistorm.zip', '12f1b961e0063f3fe8ebd3e10a837f50f547225962f38fb9918fe96bdd7b1fa4'),
+    EMU68_ARCHIVES['pistorm32lite']: ('https://github.com/michalsc/Emu68/releases/download/v26.0/Emu68-pistorm.zip', 'b064be423104aeb23544c09af0b5c3ab53bb6cc7162b2e496cbbed4b9156f4d4'),
+    EMU68_ARCHIVES['pistorm']: ('https://github.com/michalsc/Emu68/releases/download/v26.0/Emu68-pistorm-classic.zip', '02b949436b1e5e6d555f311096fb6602b9f4dd5f7b0bcb46f864627dc90302bf'),
     'WHDLoadWrapper020.lha': ('https://drive.google.com/uc?export=download&id=1IhaKPNeqsyfrXVjIK8Ixv82IvAPjb5Iu', 'a8189c40e7940303ca6d85dcda49375693ac20a86feb8f6f010c93b11e0f2cd6'),
 }
 
@@ -63,6 +68,40 @@ def unzip(path, dest):
             if p.is_absolute() or '..' in p.parts or (info.external_attr >> 16) & 0o170000 == 0o120000:
                 raise ValueError(f'Unsafe ZIP entry: {p}')
         z.extractall(dest)
+
+
+def prepare_boot(cache, model, boot):
+    unzip(asset(cache, EMU68_ARCHIVES[model]), boot)
+    config = boot / 'config.txt'
+    text = config.read_text()
+    if model == 'pistorm':
+        # PiStorm16 uses the ECS HDF with the standard kernel and FPGA firmware.
+        with zipfile.ZipFile(asset(cache, EMU68_ARCHIVES['pistorm32lite'])) as standard:
+            standard.extract('Emu68-pistorm.gz', boot)
+            standard.extract('firmware/pistorm/firmware_ps16.bin.gz', boot)
+        text = text.replace('kernel=Emu68-pistorm-classic.gz',
+                            '# PiStorm16: remove -classic from the kernel name below.\n'
+                            'kernel=Emu68-pistorm-classic.gz')
+    start = text.index('# If you have framethrower')
+    end = text.index('# Force HDMI signal', start)
+    config.write_text(text[:start] + """# FrameThrower starts at 1080p50 with integer scaling.
+# For automatic HDMI mode and default scaling, comment out the five
+# lines after dtoverlay. To disable capture, comment out all six lines.
+dtoverlay=unicam,boot
+hdmi_group=1
+hdmi_mode=31
+dtparam=w=720,h=540,x=0,y=21
+dtparam=int,ph=0
+dtparam=sc=3
+# Non-interlaced scanlines: 0 strongest, 4 off.
+
+# C790 HDMI-to-CSI: comment out all six lines above and enable this one.
+#dtoverlay=unicam,boot,smooth,type=c790
+
+# Use the full HDMI output area for the splash screen.
+disable_overscan=1
+
+""" + text[end:])
 
 
 def wrapper_overlay(archive, dest):
@@ -200,28 +239,37 @@ def validate(image, hdf, boot, prefix_only=False):
                 f.seek(fat_start + cluster * 4)
                 cluster = struct.unpack('<I', f.read(4))[0] & 0x0fffffff
             return data
-        entries, names = {}, {}
-        for off in range(0, len(directory := chain(root)), 32):
-            entry = directory[off:off + 32]
-            if entry[0] == 0:
-                break
-            if entry[0] == 0xe5:
+        def check_directory(folder, start):
+            entries, names = {}, {}
+            for off in range(0, len(directory := chain(start)), 32):
+                entry = directory[off:off + 32]
+                if entry[0] == 0:
+                    break
+                if entry[0] == 0xe5:
+                    names = {}
+                    continue
+                if entry[11] == 0x0f:
+                    names[entry[0] & 31] = bytes(entry[1:11] + entry[14:26] + entry[28:32]).decode('utf-16le')
+                    continue
+                short = entry[:8].decode('ascii').rstrip() + ('.' + entry[8:11].decode('ascii').rstrip() if entry[8:11].strip() else '')
+                name = ''.join(names[k] for k in sorted(names)).split('\0')[0].rstrip('\uffff') if names else short
                 names = {}
-                continue
-            if entry[11] == 0x0f:
-                names[entry[0] & 31] = bytes(entry[1:11] + entry[14:26] + entry[28:32]).decode('utf-16le')
-                continue
-            short = entry[:8].decode('ascii').rstrip() + ('.' + entry[8:11].decode('ascii').rstrip() if entry[8:11].strip() else '')
-            name = ''.join(names[k] for k in sorted(names)).split('\0')[0].rstrip('\uffff') if names else short
-            names = {}
-            if entry[11] & 0x18:
-                continue
-            cluster = struct.unpack_from('<H', entry, 26)[0] | struct.unpack_from('<H', entry, 20)[0] << 16
-            size = struct.unpack_from('<I', entry, 28)[0]
-            entries[name.casefold()] = bytes(chain(cluster)[:size])
-        for path in boot.iterdir():
-            if not path.is_file() or entries.get(path.name.casefold()) != path.read_bytes():
-                raise ValueError(f'Boot file missing or corrupt: {path.name}')
+                if entry[11] & 0x08:
+                    continue
+                cluster = struct.unpack_from('<H', entry, 26)[0] | struct.unpack_from('<H', entry, 20)[0] << 16
+                size = struct.unpack_from('<I', entry, 28)[0]
+                entries[name.casefold()] = (entry[11], cluster, size)
+            for path in folder.iterdir():
+                entry = entries.get(path.name.casefold())
+                if entry is None:
+                    raise ValueError(f'Boot entry missing: {path.relative_to(boot)}')
+                attrs, cluster, size = entry
+                if path.is_dir() and attrs & 0x10 and cluster >= 2:
+                    check_directory(path, cluster)
+                elif not path.is_file() or attrs & 0x10 or chain(cluster)[:size] != path.read_bytes():
+                    raise ValueError(f'Boot file corrupt: {path.relative_to(boot)}')
+
+        check_directory(boot, root)
     detail = 'boot prefix' if prefix_only else 'embedded HDF'
     print(f'Validated all boot files and {detail}; image size {expected_size:,} bytes.', flush=True)
     return expected_size
@@ -488,7 +536,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='.pistorm-', dir=args.output.parent) as tmp:
         work = Path(tmp)
         boot = work / 'boot'
-        unzip(asset(args.cache, f'Emu68-{args.model}.zip'), boot)
+        prepare_boot(args.cache, args.model, boot)
         shutil.copyfile(args.rom, boot / 'kick.rom')
         converter = get_converter(args.cache)
         candidate = work / 'patched.hdf'

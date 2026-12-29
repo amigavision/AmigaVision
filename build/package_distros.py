@@ -945,7 +945,8 @@ def preflight_hdfs(args, packages):
             raise InspectionError('--mini-hdf is required for Mini packaging')
         sources.append(args.mini_hdf)
     for source in dict.fromkeys(Path(source).resolve() for source in sources):
-        check_hdf(source)
+        check_hdf(source, amiberry=args.amiberry, dry_run=args.dry_run,
+                  rom=os.environ.get('KICKSTART_ROM') or args.pistorm_rom or args.rom_file)
 
 
 def main():
