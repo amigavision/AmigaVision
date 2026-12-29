@@ -389,7 +389,7 @@ changes to the clean cached image and replace the output after success. The publ
 baseline, with changes applied if needed. Runtime
 writes are deliberately excluded from generated builds. With no payload changes,
 a modified output is restored from the cached baseline without starting Amiberry.
-Creating the baseline shares unchanged blocks; it does not copy or hash 16 GB.
+The baseline shares unchanged blocks without copying or hashing the entire image.
 Existing matching images are adopted automatically. If filesystem cloning is
 unavailable, the builder retains signature-based reuse and cannot reuse an
 externally modified image without a clean baseline. Metadata-only ctime changes
@@ -400,10 +400,12 @@ The public HDF is replaced only after the emulator confirms success and PFS has
 had time to flush writes. Failed or interrupted clones preserve the previous
 image and manifest. A lock prevents concurrent clones to the same output.
 
-Main and ECS images are capped at **15,800,000,000 bytes (15.8 GB decimal)**,
-rounded down to whole cylinders, leaving room for PiStorm boot partitions on
-16 GB SD cards. DH0 normally receives a **40 MiB free-space reserve**, plus the
-5% filesystem overhead allowance. If the fixed image cannot accommodate the
+Main and ECS images are capped at **17,830,000,000 bytes (17.83 GB decimal)**,
+rounded down to whole cylinders. For PiStorm, use a 32 GB or larger SD card
+to accommodate the image and boot partitions.
+
+DH0 normally receives a **40 MiB free-space reserve**, plus the 5% filesystem
+overhead allowance. If the fixed image cannot accommodate the
 usual reserves, a full rebuild reduces DH0 to the payload plus 5% and eight
 cylinders (about 4 MiB), giving the reclaimed space to DH1. DH1 must also retain
 at least the payload plus 5% and eight cylinders. No extra boot reserve is added
@@ -414,7 +416,7 @@ The Mini keeps its existing payload-sized allocation for FAT32 compatibility.
 Once an image is built, its partition boundaries stay fixed during incremental
 updates. Added files consume the existing free space; they do not resize DH0 or
 DH1. If a partition no longer fits, a full rebuild can repartition within the same
-15.8 GB cap. A payload that cannot fit that cap fails without replacing the working
+17.83 GB cap. A payload that cannot fit that cap fails without replacing the working
 image. Changes to the size cap, configuration profile, or PFS filesystem binary
 also trigger a full rebuild. Shell-sensitive deletion paths that cannot be safely
 represented in an AmigaDOS script fall back to a full rebuild.
