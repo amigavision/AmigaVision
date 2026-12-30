@@ -79,9 +79,12 @@ def prepare_boot(cache, model, boot):
         with zipfile.ZipFile(asset(cache, EMU68_ARCHIVES['pistorm32lite'])) as standard:
             standard.extract('Emu68-pistorm.gz', boot)
             standard.extract('firmware/pistorm/firmware_ps16.bin.gz', boot)
-        text = text.replace('kernel=Emu68-pistorm-classic.gz',
-                            '# PiStorm16: remove -classic from the kernel name below.\n'
-                            'kernel=Emu68-pistorm-classic.gz')
+        text = text.replace('kernel=Emu68-pistorm-classic.gz', """# Default to Classic. GPIO17 is low on Classic, high on PiStorm16/32-lite.
+kernel=Emu68-pistorm-classic.gz
+gpio=17=ip,pu
+[gpio17=1]
+kernel=Emu68-pistorm.gz
+[all]""", 1)
     start = text.index('# If you have framethrower')
     end = text.index('# Force HDMI signal', start)
     config.write_text(text[:start] + """# FrameThrower starts at 1080p50 with integer scaling.

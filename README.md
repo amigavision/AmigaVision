@@ -37,9 +37,10 @@ Keep the supplied `config.txt` and compressed kernel together. Migrate custom
 options to overlays in `config.txt` using `overlays/overlays.md` on the boot
 partition. Emu68 ignores `cmdline.txt` and no longer needs `total_mem=2048`.
 
-**PiStorm16** uses the ECS image. Before first boot, change
-`kernel=Emu68-pistorm-classic.gz` to `kernel=Emu68-pistorm.gz` in `config.txt`.
-The ECS boot partition includes both kernels and the PiStorm16 firmware.
+**PiStorm16** uses the ECS image without manual configuration. The ECS boot
+partition includes both kernels and the PiStorm16 firmware. It defaults to the
+Classic kernel and selects the standard PiStorm16/32-lite kernel when GPIO17
+is high.
 
 **FrameThrower capture** starts at 1920×1080 at 50 Hz on both images, with
 integer scaling and light scanlines (`sc=3`). Set `sc=4` in `config.txt` to turn
