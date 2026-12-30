@@ -104,10 +104,13 @@ class EmulatorPackageTests(unittest.TestCase):
             args.output_dir = str(root)
             args.archive_tool = None
             with patch.object(package_distros, "parse_args", return_value=args), \
+                 patch.object(package_distros, "preflight_hdfs") as preflight, \
                  patch.object(package_distros, "find_archive_tool", side_effect=AssertionError("7z lookup")), \
                  patch.object(package_distros, "write_checksums", side_effect=AssertionError("Directory checksums")), \
                  patch.object(package_distros, "list_archive_contents", side_effect=AssertionError("Archive listing")):
                 self.assertEqual(package_distros.main(), 0)
+                # Synthetic disk files exercise staging, not emulator-based HDF inspection.
+                preflight.assert_called_once_with(args, ["emulators"])
             self.assertTrue((root / "AmigaVision-Emulators/AmigaVision-Emulators-2026.10.21/WinUAE/INSTALL.txt").is_file())
 
 

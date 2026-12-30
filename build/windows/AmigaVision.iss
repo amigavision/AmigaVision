@@ -836,7 +836,7 @@ begin
     EmulatorExitHint.WordWrap := True;
   end;
   if IsCopperline then EmulatorExitHint.Caption := 'Press Alt+Q to exit the emulator.'
-  else EmulatorExitHint.Caption := 'Press F12 to exit the emulator.';
+  else EmulatorExitHint.Caption := 'Press Alt-F4 to quit, or F12 for emulator settings.';
   EmulatorExitHint.SetBounds(ScaleX(24), Top + ScaleY(40),
     WizardForm.FinishedPage.ClientWidth - ScaleX(48), ScaleY(32));
   EmulatorExitHint.AdjustHeight;
