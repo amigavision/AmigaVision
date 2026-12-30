@@ -12,10 +12,10 @@ import urllib.request
 from pathlib import Path
 from avs_artwork import HIRES_THUMBNAIL_SIZE
 
-LOWRES_CROP = (640, 512)
-LOWRES_SCALE = (320, 256)
-LOWRES_RESAMPLE = (320, 128)
-LOWRES_COLORS = 128
+MEDRES_CROP = (640, 512)
+MEDRES_SCALE = (320, 256)
+MEDRES_RESAMPLE = (320, 128)
+MEDRES_COLORS = 128
 
 HIGHRES_CROP = (640, 512)
 # Current AGA skin/compositor viewport; 288 rows overlap the frame below it.
@@ -72,7 +72,7 @@ def parse_args():
     parser.add_argument("--chrome-downloads-dir", default=str(Path.home() / "Downloads"))
     parser.add_argument("--fetch-lemon-interactive", action="store_true")
     parser.add_argument("--apply", action="store_true")
-    parser.add_argument("--include-missing-highres", action="store_true", help="also fetch titles with medium-resolution images but no high-resolution screenshot")
+    parser.add_argument("--include-missing-highres", action="store_true", help="also fetch titles with med-res images but no hi-res screenshot")
     return parser.parse_args()
 
 
@@ -950,7 +950,7 @@ def write_iff(src_path, out_path, colors, crop, scale, resample):
         f.write(iff_data)
 
 
-def lowres_source_index(indices):
+def medres_source_index(indices):
     if 3 in indices:
         return 3
     if 2 in indices:
@@ -978,16 +978,16 @@ def collect_missing(rows, img_dir, img_highres_dir, downloads_dir, include_highr
         if str(row.get("redundant") or "").strip() == "1" or not row.get("archive_path"):
             continue
         id_ = row["id"]
-        lowres_path = img_dir / f"{id_}.iff"
+        medres_path = img_dir / f"{id_}.iff"
         stage_dir = downloads_dir / id_
         staged = ordered_images(stage_dir) if stage_dir.is_dir() else []
-        if not lowres_path.is_file() or (include_highres and not highres_counts.get(id_, 0) and not (img_highres_dir / f"{id_}.iff").is_file()):
+        if not medres_path.is_file() or (include_highres and not highres_counts.get(id_, 0) and not (img_highres_dir / f"{id_}.iff").is_file()):
             entries.append({
                 "id": id_,
                 "title": row.get("title", ""),
                 "category": row.get("category", ""),
                 "subcategory": row.get("subcategory", ""),
-                "lowres_exists": lowres_path.is_file(),
+                "medres_exists": medres_path.is_file(),
                 "highres_count": highres_counts.get(id_, 0),
                 "stage_dir": stage_dir,
                 "staged": staged,
@@ -1015,16 +1015,16 @@ def sync_images(entries, img_dir, img_highres_dir):
         if not staged:
             continue
         indices = [index for index, _ in staged]
-        lowres_index = lowres_source_index(indices)
-        if lowres_index is None:
+        medres_index = medres_source_index(indices)
+        if medres_index is None:
             skipped.append((entry["id"], "no usable PNG order"))
             continue
         stage_by_index = dict(staged)
-        lowres_src = stage_by_index[lowres_index]
+        medres_src = stage_by_index[medres_index]
 
-        lowres_dest = img_dir / f"{entry['id']}.iff"
-        if not lowres_dest.is_file():
-            write_iff(lowres_src, lowres_dest, LOWRES_COLORS, LOWRES_CROP, LOWRES_SCALE, LOWRES_RESAMPLE)
+        medres_dest = img_dir / f"{entry['id']}.iff"
+        if not medres_dest.is_file():
+            write_iff(medres_src, medres_dest, MEDRES_COLORS, MEDRES_CROP, MEDRES_SCALE, MEDRES_RESAMPLE)
 
         written_highres = []
         for index, src in staged:
@@ -1033,7 +1033,7 @@ def sync_images(entries, img_dir, img_highres_dir):
                 write_iff(src, highres_dest, HIGHRES_COLORS, HIGHRES_CROP, HIGHRES_SCALE, HIGHRES_RESAMPLE)
             written_highres.append(highres_dest.name)
 
-        converted.append((entry["id"], lowres_src.name, written_highres))
+        converted.append((entry["id"], medres_src.name, written_highres))
     return converted, skipped
 
 
@@ -1146,8 +1146,8 @@ def main():
         converted, skipped = sync_images(missing, img_dir, img_highres_dir)
         if converted:
             print(f"Converted {len(converted)} title(s)")
-            for id_, lowres_src, highres_written in converted:
-                print(f"{id_}: lowres from {lowres_src}; highres {', '.join(highres_written)}")
+            for id_, medres_src, highres_written in converted:
+                print(f"{id_}: med-res from {medres_src}; hi-res {', '.join(highres_written)}")
             print()
         if skipped:
             print(f"Skipped {len(skipped)} title(s)")
@@ -1157,11 +1157,11 @@ def main():
         rows = load_rows(csv_path)
         missing = collect_missing(rows, img_dir, img_highres_dir, downloads_dir, include_highres=args.include_missing_highres)
 
-    lowres_missing = collect_missing(rows, img_dir, img_highres_dir, downloads_dir)
+    medres_missing = collect_missing(rows, img_dir, img_highres_dir, downloads_dir)
     all_missing = collect_missing(rows, img_dir, img_highres_dir, downloads_dir, include_highres=True)
     highres_missing = [entry for entry in all_missing
                       if not entry["highres_count"] and not (img_highres_dir / f"{entry['id']}.iff").is_file()]
-    for resolution, entries in (("low-res", lowres_missing), ("hi-res", highres_missing)):
+    for resolution, entries in (("med-res", medres_missing), ("hi-res", highres_missing)):
         print(f"Missing {resolution} images remaining: {len(entries)}")
         for entry in sorted(entries, key=lambda item: ((item.get("title") or item["id"]).lower(), item["id"])):
             print(f"- {missing_entry_label(entry)}")
