@@ -212,7 +212,7 @@ def make_image(path, options):
         operations = options
     compositor.out_iff(path, compositor.compose(operations, size=size), scale=scale)
 
-def get_extra_image_paths(entry_id: str) -> list[tuple[Path, str]]:
+def get_extra_image_paths(entry_id: str, fallback_id: str | None = None) -> list[tuple[Path, str]]:
     extra = []
 
     base_image = Path(util.path("data", "img", entry_id + ".iff"))
@@ -226,6 +226,13 @@ def get_extra_image_paths(entry_id: str) -> list[tuple[Path, str]]:
     qr_image = Path(util.path("data", "img", "qr", entry_id + "-qr.iff"))
     if qr_image.is_file():
         extra.append((qr_image, "-QR.iff"))
+
+    # ECS variants may share their family's previews; a QR alone is not a preview.
+    if (fallback_id and fallback_id != entry_id
+            and not any(suffix != "-QR.iff" for _, suffix in extra)):
+        fallback = get_extra_image_paths(fallback_id)
+        if any(suffix != "-QR.iff" for _, suffix in fallback):
+            return fallback
 
     return select_title_artwork(extra)
 
@@ -630,7 +637,7 @@ def make_entry(collection: EntryCollection, avs_path, entry, path, rank=None, so
     elif entry and "image" in entry:
         make_image(base_path + ".iff", entry["image"])
     elif entry and "id" in entry:
-        for img_path, suffix in get_extra_image_paths(entry["id"]):
+        for img_path, suffix in get_extra_image_paths(entry["id"], entry.get("_ecs_family")):
             src_path = str(img_path.resolve())
             if util.is_file(src_path):
                 dst_path = base_path + suffix
