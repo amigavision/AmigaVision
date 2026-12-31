@@ -1,11 +1,5 @@
 ; Restore the boot preference after WHDSaves: and the launcher profile are assigned.
 ; T:AVS.pos is consumed by AVSMenu; later game returns keep their native position.
-assign >NIL: exists Saves:
-if not warn
-  if exists Saves:AVSLauncherStart
-    copy >NIL: Saves:AVSLauncherStart ENV:AVSLauncherStart
-  endif
-endif
 if NOT exists ENV:AVSLauncherStart
   skip DONE
 endif

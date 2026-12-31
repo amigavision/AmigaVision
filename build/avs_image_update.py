@@ -450,10 +450,6 @@ def update_locked(workspace, image, plan, emulator, force):
     state_path = manifest_path(image)
     state = load_state(state_path)
     initial_signature = image_signature(image) if image.exists() else None
-    if (state and signature_matches(image, state.get('image_signature')) and
-            not signature_matches(baseline_path(image), state.get('baseline_signature'))):
-        if cache_baseline(image, state):
-            atomic_json(state_path, state)
     print('Comparing staged payload...', flush=True)
     scan_path = image_cache_directory(image) / 'scan-cache.json'
     try:
@@ -484,6 +480,11 @@ def update_locked(workspace, image, plan, emulator, force):
         except ValueError as error:
             reason = str(error)
             remove, selected = [], sorted(current)
+    # Adopt a matching output only if this build can actually reuse it.
+    if (reason is None and signature_matches(image, state.get('image_signature')) and
+            not signature_matches(baseline_path(image), state.get('baseline_signature'))):
+        if cache_baseline(image, state):
+            atomic_json(state_path, state)
     if reason is None and not remove and not selected:
         if not signature_matches(image, state.get('image_signature')):
             restored = image.with_name('.' + image.name + '.' + uuid.uuid4().hex + '.restoring')
@@ -516,6 +517,11 @@ def update_locked(workspace, image, plan, emulator, force):
             # Import util first: existing filesystem helpers have a circular import.
             import avs_util
             from avs_fs import build_pfs
+            # Layout is valid and we no longer need the old clone as a source.
+            baseline = baseline_path(image)
+            if baseline.is_file():
+                baseline.unlink()
+                print('Removed cached baseline before full rebuild.', flush=True)
             build_pfs(str(candidate), str(workspace), True, partitions=list(map(tuple, plan['partitions'])))
             allocated = plan['partitions']
             volumes = [v for v, _ in allocated if any(k.startswith(v + '/') for k in current)]

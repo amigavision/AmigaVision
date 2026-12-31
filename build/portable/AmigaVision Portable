@@ -99,6 +99,8 @@ ENDIF
 set portableResult 20
 set portableCleanup 0
 set portableGuard 0
+set portablePrefAssign 0
+set portableRestore 0
 
 ; Detailed diagnostics are local to this dedicated Shell. Start logging
 ; only after acquiring the lock; never truncate an earlier RAM log.
@@ -146,6 +148,12 @@ ELSE
 ENDIF
 
 ; These application assigns must be free for the entire session.
+assign >NIL: exists AVSPrefs:
+IF NOT "$RC" EQ "5"
+  echo "AVSPrefs: is not available for AmigaVision Portable."
+  SKIP Conflict
+ENDIF
+
 assign >NIL: exists AVS:
 IF NOT "$RC" EQ "5"
   echo "AVS: is not available for AmigaVision Portable."
@@ -326,20 +334,38 @@ avs-debug ""
 echo "Loading application preferences..."
 avs-debug "Preferences"
 
-; Resolution precedence: external Saves: preference, active ENV: value,
-; then High. Both profiles are supplied by the build.
-IF "$portableExternalSaveRC" EQ "0"
-  IF EXISTS Saves:AVSLauncherResolution
-    copy Saves:AVSLauncherResolution ENV:AVSLauncherResolution
-    IF WARN
-      echo "Warning: could not copy Saves:AVSLauncherResolution."
-    ELSE
-      avs-debug "  External resolution preference: Applied from Saves:"
-    ENDIF
-  ENDIF
+IF NOT EXISTS Data:AVS/avs-load-prefs
+  echo "Missing Data:AVS/avs-load-prefs. Use a catalogue matching this overlay."
+  SKIP DropSaves
+ENDIF
+IF NOT EXISTS Data:Runtime/C/avs-host-pref
+  echo "Missing Portable preference helper."
+  SKIP DropSaves
 ENDIF
 
-; The host restores archived preferences. Stock Options needs both drawers.
+; Personal choices belong to the selected Data: installation, independently
+; of where the host saves games. Read-only media can use session defaults.
+IF NOT EXISTS Data:AVS-Prefs
+  makedir Data:AVS-Prefs
+ENDIF
+IF EXISTS Data:AVS-Prefs
+  set portablePrefDir Data:AVS-Prefs
+ELSE
+  echo "Cannot create Data:AVS-Prefs. Preferences will last this session only."
+  makedir "$portableLock/Session"
+  IF WARN
+    SKIP DropSaves
+  ENDIF
+  set portablePrefDir "$portableLock/Session"
+ENDIF
+assign AVSPrefs: "$portablePrefDir"
+IF WARN
+  echo "Could not assign AVSPrefs:."
+  SKIP DropSaves
+ENDIF
+set portablePrefAssign 1
+avs-debug "  AVSPrefs: $portablePrefDir"
+
 IF NOT EXISTS ENV:AVS
   makedir ENV:AVS
   IF WARN
@@ -347,45 +373,34 @@ IF NOT EXISTS ENV:AVS
     SKIP DropSaves
   ENDIF
 ENDIF
-
-IF NOT EXISTS ENVARC:AVS
-  makedir ENVARC:AVS
-  IF WARN
-    echo "Could not create ENVARC:AVS."
-    SKIP DropSaves
-  ENDIF
+makedir "$portableLock/AVS"
+IF WARN
+  SKIP DropSaves
 ENDIF
-
-; WHDLoad QuitKey is deliberately not initialised by Portable.
-; An absent preference may indicate either a first-time user
-; or a user who has explicitly selected Default in Options.
-; Preserve upstream behaviour and leave QuitKey management
-; to AmigaVision's existing preference handling.
-
-; Music-enabled startup can fail intermittently on a 68000. Set a
-; volatile default only when no active preference exists.
-IF NOT EXISTS ENV:AVS/mod_play_disabled
-  setenv AVS/mod_play_disabled 1
-  IF WARN
-    echo "Could not set the default music preference."
-    SKIP DropSaves
-  ENDIF
-  avs-debug "  Launcher music: Disabled (default)"
-ELSE
-  IF "{DEBUG}" EQ "DEBUG"
-    set portableMusic "`type ENV:AVS/mod_play_disabled`"
-    IF "$portableMusic" EQ "1"
-      avs-debug "  Launcher music: Disabled (active preference)"
-    ELSE
-      IF "$portableMusic" EQ "0"
-        avs-debug "  Launcher music: Enabled (active preference)"
-      ELSE
-        avs-debug "  Launcher music: Active preference [$portableMusic] retained"
-      ENDIF
-    ENDIF
-  ENDIF
+set portableBackupError 0
+Execute Data:Runtime/C/avs-host-pref AVSLauncherResolution
+Execute Data:Runtime/C/avs-host-pref AVSLauncherStart
+Execute Data:Runtime/C/avs-host-pref whdlspdly
+Execute Data:Runtime/C/avs-host-pref whdlqtkey
+Execute Data:Runtime/C/avs-host-pref AVS/mod_play_disabled
+Execute Data:Runtime/C/avs-host-pref AVSVMode
+IF "$portableBackupError" EQ "1"
+  SKIP DropSaves
 ENDIF
-avs-debug ""
+set portableRestore 1
+
+; Override even an enabled host setting before loading the card. Only the
+; shared loader can opt back in after confirming a 68010 or later CPU.
+echo "1" >ENV:AVS/mod_play_disabled
+IF WARN
+  echo "Could not disable music for safe startup."
+  SKIP DropSaves
+ENDIF
+Execute Data:AVS/avs-load-prefs PORTABLE
+IF "{DEBUG}" EQ "DEBUG"
+  set portableMusic "`type ENV:AVS/mod_play_disabled`"
+  avs-debug "  Launcher music disabled: $portableMusic"
+ENDIF
 
 ; ----------------------------------------------------------------------
 ; Launcher profile and native video mode
@@ -700,6 +715,9 @@ IF NOT EXISTS ENV:AVS/portable_save_advice_checked
   IF "$RC" EQ "0"
     setenv AVS/portable_save_advice_checked 1
     IF NOT WARN
+      IF NOT EXISTS ENVARC:AVS
+        makedir ENVARC:AVS
+      ENDIF
       copy ENV:AVS/portable_save_advice_checked ENVARC:AVS/portable_save_advice_checked
       IF WARN
         echo "Warning: Could not archive the save reminder acknowledgement."
@@ -864,6 +882,23 @@ ELSE
 ENDIF
 
 LAB DropSaves
+; Also reached on setup failures after the host snapshot was taken.
+IF "$portableRestore" EQ "1"
+  Execute Data:Runtime/C/avs-host-pref AVSLauncherResolution RESTORE
+  Execute Data:Runtime/C/avs-host-pref AVSLauncherStart RESTORE
+  Execute Data:Runtime/C/avs-host-pref whdlspdly RESTORE
+  Execute Data:Runtime/C/avs-host-pref whdlqtkey RESTORE
+  Execute Data:Runtime/C/avs-host-pref AVS/mod_play_disabled RESTORE
+  Execute Data:Runtime/C/avs-host-pref AVSVMode RESTORE
+ENDIF
+IF "$portablePrefAssign" EQ "1"
+  assign AVSPrefs:
+  IF WARN
+    set portableCleanup 10
+    echo "  Temporary AVSPrefs assign: Release failed"
+  ENDIF
+ENDIF
+
 ; Release WHDSaves only when this launcher created the mapping.
 IF "$portableSaves" EQ "1"
   assign WHDSaves:
@@ -898,7 +933,7 @@ unalias avs-debug
 ; Keep the lock after incomplete cleanup: a new session must not start
 ; with known residual resources. An application error alone is not enough.
 IF "$portableCleanup" EQ "0"
-  delete "$portableLock" QUIET
+  delete "$portableLock" ALL QUIET
   IF WARN
     set portableCleanup 10
     echo "  Session lock: Release failed"
@@ -947,7 +982,7 @@ echo "Data: lacks the expected Portable files. Check Info and Assign."
 SKIP Unlock BACK
 
 LAB Conflict
-echo "AVS:, AGS: and WHD0: must all be free. Check Assign."
+echo "AVSPrefs:, AVS:, AGS: and WHD0: must all be free. Check Assign."
 IF "{DEBUG}" EQ "DEBUG"
   echo ""
   echo "Releasing session resources..."

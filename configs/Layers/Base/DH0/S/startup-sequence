@@ -120,13 +120,7 @@ if not warn
       execute S:avs-launcher-monitors
       execute S:avs-launcher-display-setup
       execute S:avs-resolution-setup
-      ; Prefer the saves-volume setting so it survives system-image upgrades.
-      assign >NIL: exists Saves:
-      if not warn
-        if exists Saves:AVSLauncherResolution
-          copy >NIL: Saves:AVSLauncherResolution ENV:AVSLauncherResolution
-        endif
-      endif
+      execute Data:AVS/avs-load-prefs
       if exists ENV:AVSLauncherResolution
         if "$AVSLauncherResolution" EQ "medium"
           if exists Data:AVS-MedRes/AVS

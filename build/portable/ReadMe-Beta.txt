@@ -4,7 +4,7 @@ AmigaVision Portable - LHA beta
 Requirements
 ------------
 * AmigaOS 3.0 or later with active NTSC modes and native LhA 2.15.
-* AVS:, AGS: and WHD0: must be free.
+* AVSPrefs:, AVS:, AGS: and WHD0: must be free.
 * Before attaching a full release image, check that Data: is free
   on your Amiga, both as a volume name and as an assign.
 * Use a writable copy of the release and a Portable LHA archive from
@@ -12,7 +12,7 @@ Requirements
 
 Preparing your AmigaVision media
 --------------------------------
-Use a release image such as AmigaVision-Amiga-2026.12.12-r3.img.
+Use the release image built alongside this overlay.
 Writing the image erases the target drive or card. The image is
 bootable, so select your usual Workbench disk at startup.
 

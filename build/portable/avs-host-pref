@@ -1,0 +1,30 @@
+.key NAME/A,RESTORE/S
+.bra {
+.ket }
+; Called from the dedicated Portable Shell. The lock is new for each session.
+; An absent backup means the preference did not exist when we started.
+IF "{RESTORE}" EQ "RESTORE"
+  IF EXISTS "$portableLock/{NAME}"
+    copy "$portableLock/{NAME}" TO "ENV:{NAME}" QUIET
+    IF WARN
+      echo "Could not restore ENV:{NAME}."
+      set portableCleanup 10
+    ENDIF
+  ELSE
+    IF EXISTS "ENV:{NAME}"
+      delete >NIL: "ENV:{NAME}" QUIET
+      IF EXISTS "ENV:{NAME}"
+        echo "Could not remove temporary ENV:{NAME}."
+        set portableCleanup 10
+      ENDIF
+    ENDIF
+  ENDIF
+ELSE
+  IF EXISTS "ENV:{NAME}"
+    copy "ENV:{NAME}" TO "$portableLock/{NAME}" QUIET
+    IF WARN
+      echo "Could not back up ENV:{NAME}."
+      set portableBackupError 1
+    ENDIF
+  ENDIF
+ENDIF

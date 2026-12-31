@@ -11,7 +11,7 @@ Before you start
 ----------------
 * Use AmigaOS 3.0 or later with C:IconX, lowlevel.library and
   diskfont.library. Both editions require active NTSC monitor modes.
-* Keep AVS:, AGS: and WHD0: free. Run Assign in a Shell to check.
+* Keep AVSPrefs:, AVS:, AGS: and WHD0: free. Run Assign in a Shell to check.
 * Check that your storage driver can reach the whole content volume
   and that its filesystem supports long filenames.
 * Back up saves and favourites before replacing any content. Include
@@ -54,8 +54,10 @@ uses Saves:WHDSaves if Saves: exists, or WHDSaves beside Runtime.
 Use writable storage with soft links and filenames of at least 37 bytes.
 
 WHDLoad games may save elsewhere. If you have S:WHDLoad.prefs, check
-its SavePath setting. Individual titles can override it. Some menu
-settings stay on this Amiga.
+its SavePath setting. Individual titles can override it.
+
+Back up AVS-Prefs beside Runtime to keep personal menu choices. Music
+starts muted on a 68000. Display timing and scaling stay on the host.
 
 Help and recovery
 -----------------

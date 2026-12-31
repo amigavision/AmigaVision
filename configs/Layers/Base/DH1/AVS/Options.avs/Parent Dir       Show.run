@@ -1,1 +1,4 @@
-copy AVS:AVS.conf.base TO AVS:AVS.conf QUIET
+echo "0" >AVSPrefs:hide_parent_dir
+if not warn
+  execute Data:AVS/avs-load-prefs PARENT
+endif

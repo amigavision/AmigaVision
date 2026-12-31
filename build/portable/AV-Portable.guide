@@ -45,8 +45,11 @@ Portable needs no startup script changes. It sets up temporary
 assigns and search paths when you launch it and removes them on
 normal exit. Libraries already loaded into memory can remain there.
 
-Menu settings can stay on this Amiga in ENV: and ENVARC:. Taking
-the content disk to another machine may leave those choices behind.
+AVSPrefs: points to the AVS-Prefs drawer on the content disk. Back
+it up when replacing the disk. It holds your music, splash screen,
+start menu, parent directory, quit key and High/Medium choices.
+On normal exit Portable restores the host's active personal settings.
+Display timing, scaling and the save reminder stay with the host.
 Before you change disks, check @{"Saves and favourites" LINK SAVES}.
 
 @{"Requirements" LINK REQUIREMENTS}    @{"Getting started" LINK START}    @{"Contents" LINK MAIN}
@@ -65,7 +68,7 @@ hardware, libraries or drives.
 Kickstart V37 and V38 are unsupported. You can continue after a warning
 on these systems. The launcher stops on versions earlier than V37.
 
-In a Shell, run Assign. Portable needs AVS:, AGS: and WHD0:
+In a Shell, run Assign. Portable needs AVSPrefs:, AVS:, AGS: and WHD0:
 to be free. If another application uses one of them, close it and
 check again. Leave any mappings needed by your system intact.
 
@@ -184,9 +187,8 @@ Choose Options > Start With and select Favorites or Main Menu.
 The choice takes effect next time you start Portable. Back returns
 to the main menu even if your list is empty.
 
-If the wrong menu opens, quit to Workbench and check
-Saves:AVSLauncherStart. When present, it takes priority over
-ENV:AVSLauncherStart.
+The choice is stored in AVS-Prefs/AVSLauncherStart on the content
+disk. The favourites themselves still use WHDSaves:.
 
 @{"Display and music" LINK DISPLAY}    @{"Troubleshooting" LINK TROUBLE}    @{"Contents" LINK MAIN}
 
@@ -295,7 +297,8 @@ favourites before removing the old copy.
 
 @{B}Read-only media and network shares@{UB}
 
-Set up a writable destination first. Some titles and menu options
+Set up a writable destination first. Without a writable AVS-Prefs
+drawer, changes to menu preferences cannot persist. Some titles
 still write to the catalogue. Use a writable copy of the content
 if you need those features.
 
@@ -387,12 +390,8 @@ Use Options > Launcher Res to switch between High and Medium.
 Both use NTSC monitor modes. High is the default. Keep the AVS and
 AVS-MedRes drawers together when moving the installation.
 
-If the wrong resolution appears, quit to Workbench and check
-Saves:AVSLauncherResolution. When present, it takes priority over
-ENV:AVSLauncherResolution.
-
-Other menu choices can stay on your Amiga. ENV: holds the active
-settings and ENVARC: holds settings restored at boot.
+The choice is stored in AVS-Prefs/AVSLauncherResolution on the
+content disk. It is independent of the host's Saves: volume.
 
 Use your own display controls for refresh rate and scaling.
 Avoid Launcher Refresh on AGA, MiSTer Overscale and Force NTSC50.
@@ -412,15 +411,13 @@ resolution and your Workbench screen mode.
 
 @{B}Menu music@{UB}
 
-Use Options to turn menu music on or off. Portable honours your
-current choice. If you have no active preference, music starts off.
-If the menu fails to open after you turn music on, wait for Portable
-to close and try this in a Shell before the next launch.
+Portable starts with music off by default. Options > Launcher Music
+saves your choice on the card. On a 68000 or if C:CPU cannot confirm
+a 68010 or later, startup keeps music off even if the card or host
+has music enabled. Your saved choice still works on faster machines.
 
-    SetEnv AVS/mod_play_disabled 1
-
-This turns off menu music for the current boot. Check that your
-system can load ptreplay.library before enabling music again.
+To reset music before launching, open a Shell in the installation
+drawer and remove AVS-Prefs/mod_play_disabled.
 
 @{"Display problems" LINK ISSUES}    @{"MiSTer and NTSC50" LINK VIDEO}    @{"Contents" LINK MAIN}
 
@@ -538,7 +535,7 @@ WHD2: mappings remain available.
 * Missing drawer or file. Check the HDF root or the extraction drawer
   for AVS/AVS, AVS-MedRes/AVS, WHD and Runtime. For the LHA, check
   the six script bits in @{"Getting started" LINK START}.
-* Assign unavailable. Run Assign and check AVS:, AGS: and WHD0:.
+* Assign unavailable. Run Assign and check AVSPrefs:, AVS:, AGS: and WHD0:.
   Resolve the conflict before starting Portable again.
 * Save drawer unavailable. Check that the @{"destination" LINK SAVES} is mounted,
   writable and has free space.

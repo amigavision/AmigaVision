@@ -413,7 +413,12 @@ no longer trigger rebuilds.
 Updates use a disposable copy-on-write image on APFS, with a normal copy fallback.
 The public HDF is replaced only after the emulator confirms success and PFS has
 had time to flush writes. Failed or interrupted clones preserve the previous
-image and manifest. A lock prevents concurrent clones to the same output.
+public image and manifest. A lock prevents concurrent clones to the same output.
+
+Once a full rebuild is confirmed and the partition layout is ready, the updater
+removes the old cached baseline before creating the new HDF. This also applies
+to forced rebuilds. If the build fails and the public HDF was deleted or
+modified, the next build will need to rebuild it from scratch.
 
 Main and ECS images are capped at **17,830,000,000 bytes (17.83 GB decimal)**,
 rounded down to whole cylinders. For PiStorm, use a 32 GB or larger SD card
@@ -645,12 +650,31 @@ Mini's single-image mode still uses one screenshot. Additional source images
 remain in the repository and are omitted only from generated launcher trees.
 The default is `DEFAULT_SCREENSHOT_LIMIT` in `build/avs_artwork.py`.
 
+### Personal preferences
+
+Stock startup and Portable both run `Data:AVS/avs-load-prefs` before
+selecting a launcher. Options use `AVSPrefs:` for launcher music, splash
+delay, start menu, parent directory visibility, quit key and High/Medium.
+Startup accepts only the values offered by Options. Refresh, scaling,
+forced video modes and calibration stay local to the installation.
+
+- Stock uses `Saves:AVS/` and imports the old `Saves:AVSLauncherStart`
+  and `Saves:AVSLauncherResolution` files when the new choices are absent.
+  Without a saves volume it uses `ENVARC:AVS/`.
+- Portable temporarily assigns `AVSPrefs:` to `Data:AVS-Prefs/`, independent
+  of the host's save mappings. Back up that drawer when replacing the card.
+  Portable saves the affected host ENV values in its RAM lock drawer and
+  restores them on orderly exit.
+
+Portable defaults to music off. Both launchers apply a saved music-on
+choice only after `C:CPU CHECK 68010` succeeds. On a 68000 or when CPU
+detection is unavailable, the saved choice stays intact for other machines.
+
 ### Startup menu
 
 The Options menu offers `Start With       Favorites` and `Start With       Main Menu`.
 The choice takes effect on the next restart; the main menu remains the default.
-`AVSLauncherStart` is stored in ENV:/ENVARC: and, when available, Saves: so
-it survives system-image upgrades. The saves-volume preference takes priority.
+The start menu is stored in `AVSPrefs:AVSLauncherStart`.
 After assigning WHDSaves: and selecting the launcher profile, startup executes
 `S:avs-launcher-start`. Favorites startup creates the directory if needed and
 seeds the native `T:AVS.pos` text format with `WHDSaves:Favorites/`, depth 1,

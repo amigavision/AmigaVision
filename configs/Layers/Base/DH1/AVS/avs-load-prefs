@@ -1,0 +1,153 @@
+.key PORTABLE/S,PARENT/S
+.bra {
+.ket }
+; Shared by stock startup and Portable. Only restore known Options values.
+; Never import display timing, scaling or hardware settings from AVSPrefs:.
+IF "{PARENT}" EQ "PARENT"
+  SKIP Parent
+ENDIF
+
+IF "{PORTABLE}" EQ "PORTABLE"
+  echo "high" >ENV:AVSLauncherResolution
+  echo "main" >ENV:AVSLauncherStart
+  echo "200" >ENV:whdlspdly
+ELSE
+  IF NOT EXISTS ENV:AVS
+    makedir ENV:AVS
+  ENDIF
+  assign >NIL: exists Saves:
+  IF NOT WARN
+    IF NOT EXISTS Saves:AVS
+      makedir Saves:AVS
+    ENDIF
+    IF EXISTS Saves:AVS
+      assign AVSPrefs: Saves:AVS
+      IF NOT WARN
+        ; Import legacy choices once, without overwriting newer settings.
+        IF NOT EXISTS AVSPrefs:AVSLauncherResolution
+          IF EXISTS Saves:AVSLauncherResolution
+            copy Saves:AVSLauncherResolution TO AVSPrefs:AVSLauncherResolution QUIET
+          ENDIF
+        ENDIF
+        IF NOT EXISTS AVSPrefs:AVSLauncherStart
+          IF EXISTS Saves:AVSLauncherStart
+            copy Saves:AVSLauncherStart TO AVSPrefs:AVSLauncherStart QUIET
+          ENDIF
+        ENDIF
+        SKIP Load
+      ENDIF
+    ENDIF
+  ENDIF
+  IF NOT EXISTS ENVARC:AVS
+    makedir ENVARC:AVS
+  ENDIF
+  assign AVSPrefs: ENVARC:AVS
+  IF WARN
+    SKIP Done
+  ENDIF
+ENDIF
+
+LAB Load
+
+IF EXISTS AVSPrefs:AVSLauncherResolution
+  set avsChoice "`type AVSPrefs:AVSLauncherResolution`"
+  IF "$avsChoice" EQ "high"
+    echo "high" >ENV:AVSLauncherResolution
+  ENDIF
+  IF "$avsChoice" EQ "medium"
+    echo "medium" >ENV:AVSLauncherResolution
+  ENDIF
+ENDIF
+IF EXISTS AVSPrefs:AVSLauncherStart
+  set avsChoice "`type AVSPrefs:AVSLauncherStart`"
+  IF "$avsChoice" EQ "main"
+    echo "main" >ENV:AVSLauncherStart
+  ENDIF
+  IF "$avsChoice" EQ "favorites"
+    echo "favorites" >ENV:AVSLauncherStart
+  ENDIF
+ENDIF
+
+IF EXISTS AVSPrefs:whdlspdly
+  set avsChoice "`type AVSPrefs:whdlspdly`"
+  IF "$avsChoice" EQ "0"
+    echo "0" >ENV:whdlspdly
+  ENDIF
+  IF "$avsChoice" EQ "200"
+    echo "200" >ENV:whdlspdly
+  ENDIF
+  IF "$avsChoice" EQ "-1"
+    echo "-1" >ENV:whdlspdly
+  ENDIF
+ENDIF
+
+; Original must override the stock DEL default even after an upgrade.
+IF EXISTS AVSPrefs:whdlqtkey
+  set avsChoice "`type AVSPrefs:whdlqtkey`"
+  IF "$avsChoice" EQ "original"
+    IF EXISTS ENV:whdlqtkey
+      delete >NIL: ENV:whdlqtkey QUIET
+    ENDIF
+  ENDIF
+  IF "$avsChoice" EQ "QuitKey=70"
+    echo "QuitKey=70" >ENV:whdlqtkey
+  ENDIF
+  IF "$avsChoice" EQ "QuitKey=89"
+    echo "QuitKey=89" >ENV:whdlqtkey
+  ENDIF
+  IF "$avsChoice" EQ "QuitKey=93"
+    echo "QuitKey=93" >ENV:whdlqtkey
+  ENDIF
+  IF "$avsChoice" EQ "QuitKey=282"
+    echo "QuitKey=282" >ENV:whdlqtkey
+  ENDIF
+ENDIF
+
+; Portable starts muted. Only a positive CPU check may enable saved music.
+; Leave the card untouched so a faster machine can honour the same choice.
+IF EXISTS AVSPrefs:mod_play_disabled
+  set avsChoice "`type AVSPrefs:mod_play_disabled`"
+  IF "$avsChoice" EQ "1"
+    echo "1" >ENV:AVS/mod_play_disabled
+  ENDIF
+  IF "$avsChoice" EQ "0"
+    ; A saves disk can also move from an accelerated Amiga to a 68000.
+    IF EXISTS C:CPU
+      C:CPU >NIL: CHECK 68010
+      IF "$RC" EQ "0"
+        echo "0" >ENV:AVS/mod_play_disabled
+        SKIP Parent
+      ENDIF
+    ENDIF
+    echo "1" >ENV:AVS/mod_play_disabled
+  ENDIF
+ENDIF
+
+LAB Parent
+; Each profile has its own fonts, layout and colour depth.
+IF NOT EXISTS AVSPrefs:hide_parent_dir
+  SKIP Done
+ENDIF
+set avsChoice "`type AVSPrefs:hide_parent_dir`"
+IF NOT "$avsChoice" EQ "0"
+  IF NOT "$avsChoice" EQ "1"
+    SKIP Done
+  ENDIF
+ENDIF
+IF EXISTS Data:AVS/AVS.conf.base
+  copy Data:AVS/AVS.conf.base TO Data:AVS/AVS.conf QUIET
+  IF NOT WARN
+    IF "$avsChoice" EQ "1"
+      echo "hide_parent_dir = 1" >>Data:AVS/AVS.conf
+    ENDIF
+  ENDIF
+ENDIF
+IF EXISTS Data:AVS-MedRes/AVS.conf.base
+  copy Data:AVS-MedRes/AVS.conf.base TO Data:AVS-MedRes/AVS.conf QUIET
+  IF NOT WARN
+    IF "$avsChoice" EQ "1"
+      echo "hide_parent_dir = 1" >>Data:AVS-MedRes/AVS.conf
+    ENDIF
+  ENDIF
+ENDIF
+LAB Done

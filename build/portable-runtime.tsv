@@ -9,6 +9,7 @@ portable/ReadMe.txt	ReadMe.txt	----rwed
 DH0/S/avs-cd	Runtime/C/avs-cd	-s--rwed
 DH0/S/avs-notify	Runtime/C/avs-notify	-s--rwed
 DH0/S/avs-launcher-start	Runtime/C/avs-launcher-start	----rwed
+portable/avs-host-pref	Runtime/C/avs-host-pref	----rwed
 portable/avs-vadjust	Runtime/C/avs-vadjust	-s--rwed
 portable/avs-launcher-frequency	Runtime/StubS/avs-launcher-frequency	----rwed
 DH0/C/killaga	Runtime/C/killaga	----rwed

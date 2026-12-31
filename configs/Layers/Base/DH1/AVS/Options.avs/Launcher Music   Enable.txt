@@ -1,3 +1,4 @@
 
     Enable background music in the launcher
-        Default on for AGA, off for ECS
+
+   Saved music stays off at startup on a 68000

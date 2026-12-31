@@ -113,7 +113,7 @@ def check_stage(root, variant, stage_id, stock):
             provider = 'avs' if name == 'AVS' else source
             if digest(content / path / name) != digest(REPO / 'data' / provider / name):
                 raise ValueError(f'Wrong {variant} launcher: {path}/{name}')
-        for name in ('AVS.conf', '.search/index', '.dir'):
+        for name in ('AVS.conf', 'AVS.conf.base', 'avs-load-prefs', '.search/index', '.dir'):
             if not (content / path / name).is_file():
                 raise ValueError(f'Incomplete profile: {path}/{name}')
         if not any((content / path / 'Options.avs').glob('*.run')):

@@ -1,6 +1,2 @@
 echo "favorites" >ENV:AVSLauncherStart
-echo "favorites" >ENVARC:AVSLauncherStart
-assign >NIL: exists Saves:
-if not warn
-  echo "favorites" >Saves:AVSLauncherStart
-endif
+echo "favorites" >AVSPrefs:AVSLauncherStart

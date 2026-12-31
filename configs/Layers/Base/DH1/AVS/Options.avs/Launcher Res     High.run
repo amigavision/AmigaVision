@@ -3,9 +3,5 @@ if exists Data:AVS/AVS
   assign AGS: Data:AVS
   execute S:avs-launcher-frequency
   echo "high" >ENV:AVSLauncherResolution
-  echo "high" >ENVARC:AVSLauncherResolution
-  assign >NIL: exists Saves:
-  if not warn
-    echo "high" >Saves:AVSLauncherResolution
-  endif
+  echo "high" >AVSPrefs:AVSLauncherResolution
 endif
