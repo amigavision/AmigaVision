@@ -1,0 +1,6 @@
+; Acknowledge no display change. Stock callers archive only applied choices.
+IF EXISTS ENV:AVSLauncherFrequencyApplied
+  delete >NIL: ENV:AVSLauncherFrequencyApplied QUIET
+ENDIF
+SKIP DONE
+LAB DONE

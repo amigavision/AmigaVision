@@ -1,0 +1,975 @@
+.key DEBUG/S
+.bra {
+.ket }
+
+; ----------------------------------------------------------------------
+; Launcher entry and arguments
+; ----------------------------------------------------------------------
+; AmigaVision Portable runs the existing catalogue and application without
+; modifying them or requiring the supplied AmigaOS installation.
+; Release temporary resources on orderly exit; never replace host mappings.
+; The build supplies the same versioned resources as the other distributions.
+;
+; Use AmigaVision Portable or AV-Portable (Debug) in Workbench.
+; IconX starts in the installation drawer. For Shell use, CD there first
+; and use a dedicated Shell with a 16384-byte stack. See AV-Portable.guide.
+; Handle ordinary AmigaDOS return codes (including RC 20) explicitly so
+; acquired resources can be released on failure. This cannot catch crashes.
+FAILAT 21
+IF "{DEBUG}" EQ "DEBUG"
+  echo "Starting AmigaVision Portable (DEBUG)..."
+ELSE
+  echo "Starting AmigaVision Portable..."
+ENDIF
+echo ""
+
+; ----------------------------------------------------------------------
+; Host requirements
+; ----------------------------------------------------------------------
+echo "Checking system requirements..."
+set portableOSSupport Supported
+
+; V37 is the documented WHDLoad baseline, not a verified Portable minimum.
+version >NIL: exec.library 37
+IF WARN
+  echo "AmigaVision Portable requires at least Kickstart 2.04 (V37)."
+  SKIP EarlyFailure
+ENDIF
+
+version >NIL: exec.library 39
+IF WARN
+  set portableOSSupport Unsupported
+  echo "Warning: Kickstart 3.0 or later is officially supported."
+  echo "Earlier versions are unsupported. Your host must provide compatible"
+  echo "libraries and safe access to the entire content volume."
+  ask "Continue anyway? (Y/N)"
+  ; ASK returns 5 for Yes; Return or No cancels before acquiring resources.
+  IF NOT "$RC" EQ "5"
+    QUIT 20
+  ENDIF
+ENDIF
+
+set portableRoot "`cd`"
+IF "$portableRoot" EQ ""
+  echo "Cannot identify the installation drawer."
+  SKIP EarlyFailure
+ENDIF
+; Both profiles are part of the packaging contract. Detailed Runtime
+; inventory validation belongs to the build, not every launch.
+IF NOT EXISTS AVS/AVS
+  echo "Missing AVS/AVS."
+  SKIP BadLayout
+ENDIF
+IF NOT EXISTS AVS-MedRes/AVS
+  echo "Missing AVS-MedRes/AVS."
+  SKIP BadLayout
+ENDIF
+IF NOT EXISTS WHD
+  echo "Missing WHD drawer."
+  SKIP BadLayout
+ENDIF
+IF NOT EXISTS Runtime
+  echo "Missing Runtime drawer."
+  SKIP BadLayout
+ENDIF
+
+; File presence does not establish that the host has activated NTSC.
+IF NOT EXISTS DEVS:Monitors/NTSC
+  IF NOT EXISTS SYS:Monitors/NTSC
+    echo "No NTSC driver found in DEVS:Monitors or SYS:Monitors."
+    echo "Enable NTSC monitor modes on your Workbench and reboot."
+    SKIP EarlyFailure
+  ENDIF
+ENDIF
+
+; ----------------------------------------------------------------------
+; Session ownership and temporary assigns
+; ----------------------------------------------------------------------
+echo "Preparing session..."
+
+; Serialise sessions so stock profile changes cannot interfere with
+; another Portable session using the same global assigns.
+set portableLock RAM:AmigaVision-Portable.running
+makedir "$portableLock"
+IF WARN
+  echo "Cannot start. Check for a running session or stale RAM drawer."
+  SKIP EarlyFailure
+ENDIF
+
+set portableResult 20
+set portableCleanup 0
+set portableGuard 0
+
+; Detailed diagnostics are local to this dedicated Shell. Start logging
+; only after acquiring the lock; never truncate an earlier RAM log.
+set portableDebugLog 0
+IF "{DEBUG}" EQ "DEBUG"
+  echo >>RAM:AmigaVision-Portable.log "--- AmigaVision Portable DEBUG session ---"
+  IF WARN
+    echo "Warning: RAM diagnostic log unavailable; using console."
+    alias avs-debug "echo []"
+  ELSE
+    set portableDebugLog 1
+    alias avs-debug "echo >>RAM:AmigaVision-Portable.log []"
+    echo "Detailed diagnostics: RAM:AmigaVision-Portable.log"
+  ENDIF
+
+  avs-debug "Host"
+  avs-debug "  Installation root: $portableRoot"
+  avs-debug "  OS support baseline: $portableOSSupport"
+  avs-debug "  Essential layout and NTSC driver file: Found"
+  avs-debug "  Session lock: Acquired"
+
+  ; Collect version/date information only in DEBUG; never gate launch on it.
+  avs-debug "  Kickstart (reported): " NOLINE
+  IF "$portableDebugLog" EQ "1"
+    version >>RAM:AmigaVision-Portable.log exec.library
+  ELSE
+    version exec.library
+  ENDIF
+
+  avs-debug "  Workbench library (reported): " NOLINE
+  IF "$portableDebugLog" EQ "1"
+    version >>RAM:AmigaVision-Portable.log workbench.library
+  ELSE
+    version workbench.library
+  ENDIF
+
+  avs-debug "  Session date: " NOLINE
+  IF "$portableDebugLog" EQ "1"
+    date >>RAM:AmigaVision-Portable.log
+  ELSE
+    date
+  ENDIF
+ELSE
+  alias avs-debug "echo [] TO NIL:"
+ENDIF
+
+; These application assigns must be free for the entire session.
+assign >NIL: exists AVS:
+IF NOT "$RC" EQ "5"
+  echo "AVS: is not available for AmigaVision Portable."
+  avs-debug "  Required assign unavailable: AVS:"
+  SKIP Conflict
+ENDIF
+
+assign >NIL: exists AGS:
+IF NOT "$RC" EQ "5"
+  echo "AGS: is not available for AmigaVision Portable."
+  avs-debug "  Required assign unavailable: AGS:"
+  SKIP Conflict
+ENDIF
+
+assign >NIL: exists WHD0:
+IF NOT "$RC" EQ "5"
+  echo "WHD0: is not available for AmigaVision Portable."
+  avs-debug "  Required assign unavailable: WHD0:"
+  SKIP Conflict
+ENDIF
+avs-debug "  Required assigns: Available"
+
+; Stock content uses Data:. Only RC 5 establishes that it is free.
+set portableData 0
+assign >NIL: exists Data:
+set portableDataRC $RC
+IF "$portableDataRC" EQ "5"
+  assign Data: "$portableRoot"
+  IF WARN
+    echo "Could not create Data: for the installation."
+    SKIP Unlock
+  ENDIF
+  set portableData 1
+  avs-debug "  Data: Temporary assign"
+ELSE
+  IF NOT "$portableDataRC" EQ "0"
+    echo "Cannot establish whether Data: exists."
+    SKIP Unlock
+  ENDIF
+
+  ; CD reports a path. Identical volume labels can hide different disks.
+  cd Data:
+  IF WARN
+    echo "Cannot open Data:."
+    SKIP Unlock
+  ENDIF
+  set portableDataRoot "`cd`"
+  cd "$portableRoot"
+  IF WARN
+    echo "Cannot return to the installation drawer."
+    SKIP Unlock
+  ENDIF
+  IF "$portableDataRoot" EQ ""
+    echo "Cannot identify the Data: drawer."
+    SKIP Unlock
+  ENDIF
+  avs-debug "  Existing Data: $portableDataRoot"
+
+  IF NOT EXISTS Data:AVS/AVS
+    SKIP BadData
+  ENDIF
+  IF NOT EXISTS Data:AVS-MedRes/AVS
+    SKIP BadData
+  ENDIF
+  IF NOT EXISTS Data:WHD
+    SKIP BadData
+  ENDIF
+  IF NOT EXISTS Data:Runtime/C/avs-launcher-start
+    SKIP BadData
+  ENDIF
+
+  IF NOT "$portableDataRoot" EQ "$portableRoot"
+    echo "Warning - Data: opens a different drawer."
+    echo "You started Portable in"
+    echo "$portableRoot"
+    echo "The catalogue and runtime will come from"
+    echo "$portableDataRoot"
+    echo "Options can change files there."
+    ask "Use the existing Data: instead? (Y/N, Return cancels)"
+    set portableAnswer $RC
+    IF NOT "$portableAnswer" EQ "5"
+      IF "$portableAnswer" EQ "0"
+        echo "Cancelled before save setup."
+        set portableResult 0
+      ELSE
+        echo "No confirmation received."
+      ENDIF
+      SKIP Unlock
+    ENDIF
+  ENDIF
+ENDIF
+
+avs-debug ""
+
+; ----------------------------------------------------------------------
+; Save destination
+; ----------------------------------------------------------------------
+echo "Preparing save destination..."
+avs-debug "Saves"
+
+; Keep a host WHDSaves: mapping. Otherwise prefer Saves:WHDSaves
+; when Saves: is assigned, or a drawer within the installation.
+; Only a mapping created here is released; saved data stays on disk.
+set portableSaves 0
+set portableSaveDir WHDSaves:
+
+assign >NIL: exists WHDSaves:
+set portableSaveRC $RC
+IF "$portableSaveRC" EQ "5"
+  set portableSaveDir Data:WHDSaves
+ELSE
+  IF NOT "$portableSaveRC" EQ "0"
+    echo "Could not establish whether WHDSaves: exists."
+    SKIP SaveFailure
+  ENDIF
+ENDIF
+
+assign >NIL: exists Saves:
+set portableExternalSaveRC $RC
+IF "$portableExternalSaveRC" EQ "0"
+  IF "$portableSaveDir" EQ "Data:WHDSaves"
+    set portableSaveDir Saves:WHDSaves
+  ENDIF
+ELSE
+  IF NOT "$portableExternalSaveRC" EQ "5"
+    IF "$portableSaveDir" EQ "Data:WHDSaves"
+      echo "Could not establish whether Saves: exists."
+      SKIP SaveFailure
+    ENDIF
+    echo "Warning: Could not check Saves:; skipping external preference."
+  ENDIF
+ENDIF
+
+IF NOT "$portableSaveDir" EQ "WHDSaves:"
+  IF NOT EXISTS "$portableSaveDir"
+    makedir "$portableSaveDir"
+    IF WARN
+      echo "Could not create the save drawer."
+      SKIP SaveFailure
+    ENDIF
+  ENDIF
+
+  assign WHDSaves: "$portableSaveDir"
+  IF WARN
+    echo "Could not create the temporary WHDSaves: assign."
+    SKIP SaveFailure
+  ENDIF
+  set portableSaves 1
+ENDIF
+
+cd "$portableSaveDir"
+IF WARN
+  echo "Could not open the save destination."
+  SKIP SaveFailure
+ENDIF
+; CD resolves the drawer the launcher could open, including on a multi-assign.
+set portableHostSaveDir "`cd`"
+
+cd "$portableRoot"
+IF WARN
+  echo "Could not return to the installation drawer."
+  cd SYS:
+  SKIP SaveFailure
+ENDIF
+
+IF "$portableSaves" EQ "1"
+  avs-debug "  WHDSaves: $portableSaveDir (temporary assign)"
+ELSE
+  avs-debug "  WHDSaves: Using host assign"
+ENDIF
+avs-debug "  WHDSaves destination: $portableHostSaveDir"
+
+avs-debug ""
+
+; ----------------------------------------------------------------------
+; Application preferences
+; ----------------------------------------------------------------------
+echo "Loading application preferences..."
+avs-debug "Preferences"
+
+; Resolution precedence: external Saves: preference, active ENV: value,
+; then High. Both profiles are supplied by the build.
+IF "$portableExternalSaveRC" EQ "0"
+  IF EXISTS Saves:AVSLauncherResolution
+    copy Saves:AVSLauncherResolution ENV:AVSLauncherResolution
+    IF WARN
+      echo "Warning: could not copy Saves:AVSLauncherResolution."
+    ELSE
+      avs-debug "  External resolution preference: Applied from Saves:"
+    ENDIF
+  ENDIF
+ENDIF
+
+; The host restores archived preferences. Stock Options needs both drawers.
+IF NOT EXISTS ENV:AVS
+  makedir ENV:AVS
+  IF WARN
+    echo "Could not create ENV:AVS."
+    SKIP DropSaves
+  ENDIF
+ENDIF
+
+IF NOT EXISTS ENVARC:AVS
+  makedir ENVARC:AVS
+  IF WARN
+    echo "Could not create ENVARC:AVS."
+    SKIP DropSaves
+  ENDIF
+ENDIF
+
+; WHDLoad QuitKey is deliberately not initialised by Portable.
+; An absent preference may indicate either a first-time user
+; or a user who has explicitly selected Default in Options.
+; Preserve upstream behaviour and leave QuitKey management
+; to AmigaVision's existing preference handling.
+
+; Music-enabled startup can fail intermittently on a 68000. Set a
+; volatile default only when no active preference exists.
+IF NOT EXISTS ENV:AVS/mod_play_disabled
+  setenv AVS/mod_play_disabled 1
+  IF WARN
+    echo "Could not set the default music preference."
+    SKIP DropSaves
+  ENDIF
+  avs-debug "  Launcher music: Disabled (default)"
+ELSE
+  IF "{DEBUG}" EQ "DEBUG"
+    set portableMusic "`type ENV:AVS/mod_play_disabled`"
+    IF "$portableMusic" EQ "1"
+      avs-debug "  Launcher music: Disabled (active preference)"
+    ELSE
+      IF "$portableMusic" EQ "0"
+        avs-debug "  Launcher music: Enabled (active preference)"
+      ELSE
+        avs-debug "  Launcher music: Active preference [$portableMusic] retained"
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+avs-debug ""
+
+; ----------------------------------------------------------------------
+; Launcher profile and native video mode
+; ----------------------------------------------------------------------
+echo "Selecting launcher resolution..."
+set portableProfile Data:AVS
+; Guard the variable lookup on hosts with no saved resolution choice.
+IF EXISTS ENV:AVSLauncherResolution
+  IF "$AVSLauncherResolution" EQ "medium"
+    set portableProfile Data:AVS-MedRes
+  ENDIF
+ENDIF
+
+IF "{DEBUG}" EQ "DEBUG"
+  IF "$portableProfile" EQ "Data:AVS-MedRes"
+    avs-debug "  Launcher resolution: Medium"
+  ELSE
+    avs-debug "  Launcher resolution: High"
+  ENDIF
+  avs-debug "  Launcher directory: $portableProfile"
+ENDIF
+
+; Native title scripts restore AVSVMode on exit. Workbench has its own mode.
+IF NOT EXISTS ENV:AVSVMode
+  setenv AVSVMode ntsc
+  IF WARN
+    echo "Could not set the default native video mode."
+    SKIP DropSaves
+  ENDIF
+ENDIF
+
+IF "{DEBUG}" EQ "DEBUG"
+  IF "$AVSVMode" EQ "ntsc"
+    avs-debug "  Native title exit video mode: NTSC"
+  ELSE
+    IF "$AVSVMode" EQ "pal"
+      avs-debug "  Native title exit video mode: PAL"
+    ELSE
+      avs-debug "  Native title exit video mode: $AVSVMode"
+    ENDIF
+  ENDIF
+ENDIF
+
+; On failure, enter cleanup at the last successfully acquired resource.
+assign AVS: "$portableProfile"
+IF WARN
+  echo "Could not create temporary AVS: assign."
+  SKIP DropSaves
+ENDIF
+
+assign AGS: "$portableProfile"
+IF WARN
+  echo "Could not create temporary AGS: assign."
+  SKIP DropAVS
+ENDIF
+
+assign WHD0: Data:WHD
+IF WARN
+  echo "Could not create temporary WHD0: assign."
+  SKIP DropAGS
+ENDIF
+
+; ----------------------------------------------------------------------
+; Runtime command path
+; ----------------------------------------------------------------------
+; The dedicated Shell owns its PATH. Children inherit it.
+avs-debug "Runtime"
+path Data:Runtime/C ADD
+IF WARN
+  echo "Could not add the Runtime command path."
+  SKIP DropWHD
+ENDIF
+avs-debug "  Runtime command path: Added"
+
+; Keep WHDLoad separate from the always-added helper path. The Shell
+; may search explicit PATH drawers before C:, including a host wrapper.
+; Add the bundled executable's drawer only when no host command is found.
+set portableBundledWHD 0
+which >NIL: WHDLoad
+IF NOT "$RC" EQ "0"
+  IF EXISTS Data:Runtime/WHDLoad/WHDLoad
+    path Data:Runtime/WHDLoad ADD
+    IF WARN
+      echo "Warning: Could not add bundled WHDLoad to the command path."
+    ELSE
+      set portableBundledWHD 1
+      avs-debug "  WHDLoad provider: Bundled fallback path added"
+    ENDIF
+  ENDIF
+ELSE
+  avs-debug "  WHDLoad provider: Host"
+ENDIF
+
+; Diagnose the command after provisioning, without enforcing a version.
+which >NIL: WHDLoad
+IF "$RC" EQ "0"
+  IF "{DEBUG}" EQ "DEBUG"
+    set portableWHDLoad "`which WHDLoad`"
+    IF EXISTS "$portableWHDLoad"
+      avs-debug "  WHDLoad path: $portableWHDLoad"
+      ; Older VERSION commands may print only the filename.
+      version >NIL: "$portableWHDLoad" 1 FILE
+      IF WARN
+        avs-debug "  WHDLoad version: Unavailable"
+      ELSE
+        avs-debug "  WHDLoad version (reported): " NOLINE
+        IF "$portableDebugLog" EQ "1"
+          version >>RAM:AmigaVision-Portable.log "$portableWHDLoad" FILE
+        ELSE
+          version "$portableWHDLoad" FILE
+        ENDIF
+      ENDIF
+    ELSE
+      avs-debug "  WHDLoad version: Unavailable"
+    ENDIF
+  ENDIF
+ELSE
+  echo "Warning: WHDLoad was not found on the command path."
+  echo "WHDLoad titles will not run until it is available."
+ENDIF
+
+avs-debug ""
+
+; ----------------------------------------------------------------------
+; Runtime libraries and fonts
+; ----------------------------------------------------------------------
+echo "Preparing libraries and fonts..."
+
+; Prefer host providers. Append bundled drawers only when a required
+; file is missing, and track additions so cleanup leaves host paths intact.
+set portableLibs 0
+set portableFonts 0
+set portableCommon 0
+set portablePrefs 0
+set portableStubS 0
+
+IF EXISTS LIBS:ptreplay.library
+  IF EXISTS LIBS:parm.library
+    SKIP BindFonts
+  ENDIF
+ENDIF
+
+assign LIBS: Data:Runtime/Libs ADD
+IF WARN
+  echo "Could not add the Runtime library path."
+  SKIP DropWHD
+ENDIF
+set portableLibs 1
+
+LAB BindFonts
+IF NOT EXISTS FONTS:AmigaVision.font
+  assign FONTS: Data:Runtime/Fonts ADD
+  IF WARN
+    echo "Could not add the Runtime font path."
+    SKIP DropLibs
+  ENDIF
+  set portableFonts 1
+ENDIF
+
+IF "{DEBUG}" EQ "DEBUG"
+  IF "$portableLibs" EQ "1"
+    avs-debug "  Library search path: Bundled fallback added"
+  ELSE
+    avs-debug "  Library search path: Required host files found"
+  ENDIF
+  IF "$portableFonts" EQ "1"
+    avs-debug "  Font search path: Bundled fallback added"
+  ELSE
+    avs-debug "  Font search path: Required host file found"
+  ENDIF
+
+  ; Report the resolved files, not necessarily the libraries in memory.
+  avs-debug "  ptreplay.library file VERSION output: " NOLINE
+  IF "$portableDebugLog" EQ "1"
+    version >>RAM:AmigaVision-Portable.log LIBS:ptreplay.library FILE
+  ELSE
+    version LIBS:ptreplay.library FILE
+  ENDIF
+
+  avs-debug "  parm.library file VERSION output: " NOLINE
+  IF "$portableDebugLog" EQ "1"
+    version >>RAM:AmigaVision-Portable.log LIBS:parm.library FILE
+  ELSE
+    version LIBS:parm.library FILE
+  ENDIF
+ENDIF
+avs-debug ""
+
+; ----------------------------------------------------------------------
+; WHDLoad Kickstarts
+; ----------------------------------------------------------------------
+echo "Initialising Runtime..."
+
+; WHDLoad 17.0+ also searches WHDCOMMON:. Leave host mappings untouched.
+assign >NIL: exists WHDCOMMON:
+set portableCommonRC $RC
+IF "$portableCommonRC" EQ "5"
+  assign WHDCOMMON: Data:Runtime/Devs/Kickstarts
+  IF WARN
+    echo "Warning: Could not make bundled Kickstarts available."
+  ELSE
+    set portableCommon 1
+    avs-debug "  WHDCOMMON: Bundled Kickstarts assigned"
+  ENDIF
+ELSE
+  IF "$portableCommonRC" EQ "0"
+    avs-debug "  WHDCOMMON: Existing host assign retained"
+  ELSE
+    echo "Warning: Could not check WHDCOMMON:; leaving it unchanged."
+  ENDIF
+ENDIF
+
+; ----------------------------------------------------------------------
+; WHDLoad preferences
+; ----------------------------------------------------------------------
+; WHDLoad reads S:WHDLoad.prefs. Use the matching stock preferences only
+; with the bundled executable and only when the host has no preferences.
+; S: is global: append a dedicated drawer, never replace the host assign.
+; Release only our addition on exit, just like the library/font fallbacks.
+IF EXISTS S:WHDLoad.prefs
+  avs-debug "  WHDLoad preferences: Existing host file retained"
+ELSE
+  IF "$portableBundledWHD" EQ "1"
+    IF EXISTS Data:Runtime/S/WHDLoad.prefs
+      assign S: Data:Runtime/S ADD
+      IF WARN
+        echo "Warning: Could not add bundled WHDLoad preferences."
+      ELSE
+        set portablePrefs 1
+        IF EXISTS S:WHDLoad.prefs
+          avs-debug "  WHDLoad preferences: Bundled fallback available"
+        ELSE
+          echo "Warning: Bundled WHDLoad preferences are not accessible via S:."
+        ENDIF
+      ENDIF
+    ELSE
+      echo "Warning: Bundled WHDLoad.prefs is missing from Runtime/S."
+    ENDIF
+  ELSE
+    avs-debug "  WHDLoad preferences: No host file; host configuration unchanged"
+  ENDIF
+ENDIF
+
+; ----------------------------------------------------------------------
+; Stock High and Refresh use Execute S:avs-launcher-frequency.
+; Keep this fallback independent of the conditional WHDLoad preferences.
+; ----------------------------------------------------------------------
+IF EXISTS S:avs-launcher-frequency
+  avs-debug "  Launcher frequency: Existing S: helper retained"
+ELSE
+  assign S: Data:Runtime/StubS ADD
+  IF WARN
+    echo "Could not add the launcher frequency fallback to S:."
+    SKIP ReleaseRuntime
+  ENDIF
+  set portableStubS 1
+  IF NOT EXISTS S:avs-launcher-frequency
+    echo "Missing launcher frequency fallback in Runtime/StubS."
+    SKIP ReleaseRuntime
+  ENDIF
+  avs-debug "  Launcher frequency: StubS added"
+ENDIF
+
+; ----------------------------------------------------------------------
+; Video adjustment guard
+; ----------------------------------------------------------------------
+; Stock titles normally skip adjustment while this flag exists.
+; Options may remove or replace it. The fallback command never calibrates.
+IF NOT EXISTS ENV:disable_vadjust
+  setenv disable_vadjust Portable-session
+  IF WARN
+    echo "Could not disable MiSTer video adjustment for this session."
+    SKIP ReleaseRuntime
+  ENDIF
+  set portableGuard 1
+ENDIF
+avs-debug "  Video adjustment: Unsupported"
+
+; ----------------------------------------------------------------------
+; Saves and Favourites reminder
+; ----------------------------------------------------------------------
+; One-time backup advice. This reminder never edits or parses host WHDLoad preferences.
+; The host restores the archived acknowledgement at boot.
+IF NOT EXISTS ENV:AVS/portable_save_advice_checked
+  echo ""
+  echo "Important: Saved games and favourites"
+  echo "-------------------------------------"
+  echo ""
+  echo "Back up your saves before replacing AmigaVision Portable."
+
+  IF "$portablePrefs" EQ "1"
+    IF EXISTS S:WHDLoad.prefs
+      echo "Bundled WHDLoad preferences use SavePath=WHDSaves:."
+    ELSE
+      echo "Check WHDLoad save redirection; bundled preferences are unavailable."
+    ENDIF
+  ELSE
+    echo "Check SavePath in S:WHDLoad.prefs. For example:"
+    echo ""
+    echo "  SavePath=WHDSaves:"
+  ENDIF
+
+  echo ""
+  echo "Saves may still reside on the content volume."
+  echo "Full Favourites support needs writable storage that preserves"
+  echo "long filenames. Conventional FFS is unsuitable for long names."
+  echo "Portable does not automatically verify filename support."
+  echo "See ReadMe.txt and AV-Portable.guide for storage requirements."
+  echo ""
+
+  ask "Press Return to continue..."
+  IF "$RC" EQ "0"
+    setenv AVS/portable_save_advice_checked 1
+    IF NOT WARN
+      copy ENV:AVS/portable_save_advice_checked ENVARC:AVS/portable_save_advice_checked
+      IF WARN
+        echo "Warning: Could not archive the save reminder acknowledgement."
+      ENDIF
+    ELSE
+      echo "Warning: Could not record the save reminder acknowledgement."
+    ENDIF
+  ENDIF
+ELSE
+  avs-debug "  Save configuration reminder: Previously acknowledged"
+ENDIF
+
+; ----------------------------------------------------------------------
+; Launch AmigaVision
+; ----------------------------------------------------------------------
+; Stock Eurochart wrappers use this alias from Startup-Sequence.
+alias clear "echo *"*E[0;0H*E[J*" "
+echo ""
+echo "Launching AmigaVision Portable..."
+avs-debug "Application"
+
+; Seed Favorites once on entry. AVS owns navigation from here on.
+Execute Data:Runtime/C/avs-launcher-start
+AVS:AVS
+set portableResult $RC
+
+IF "{DEBUG}" EQ "DEBUG"
+  echo ""
+  echo "AmigaVision Portable application exited."
+  echo "  Application return code: $portableResult"
+  IF "$portableDebugLog" EQ "1"
+    avs-debug "  Application return code: $portableResult"
+  ENDIF
+ENDIF
+
+; ----------------------------------------------------------------------
+; Session cleanup
+; ----------------------------------------------------------------------
+; Failure labels enter the unwind after the last resource acquired.
+; Ownership flags distinguish optional or host-owned resources that
+; cannot be inferred from reaching a particular cleanup label.
+; Release temporary resources in reverse acquisition order. Leave
+; persistent saves, preferences and host mappings in place.
+; Keep an application error even if cleanup also fails.
+LAB ReleaseRuntime
+IF "{DEBUG}" EQ "DEBUG"
+  echo ""
+  echo "Releasing session resources..."
+ENDIF
+IF "$portableDebugLog" EQ "1"
+  avs-debug "Cleanup"
+ENDIF
+
+IF "$portableGuard" EQ "1"
+  IF EXISTS ENV:disable_vadjust
+    ; Stock Options can remove or replace the volatile marker.
+    getenv >NIL: disable_vadjust
+    IF WARN
+      set portableCleanup 10
+      echo "  Could not read the session video flag. It was left in ENV:."
+    ELSE
+      ; Read the underscore-containing name through GetEnv.
+      set portableGuardValue "`getenv disable_vadjust`"
+      IF "$portableGuardValue" EQ "Portable-session"
+        ; Delete removes the ENV object on V47 as well as older hosts.
+        delete >NIL: ENV:disable_vadjust QUIET
+        IF EXISTS ENV:disable_vadjust
+          set portableCleanup 10
+          echo "  Session video adjustment flag: Release failed"
+        ENDIF
+      ELSE
+        avs-debug "  Session video adjustment flag: Replacement retained"
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+
+IF "$portableStubS" EQ "1"
+  assign S: Data:Runtime/StubS REMOVE
+  IF WARN
+    set portableCleanup 10
+    echo "  Launcher frequency fallback: Release failed"
+  ELSE
+    avs-debug "  Launcher frequency: StubS removed"
+  ENDIF
+ENDIF
+
+IF "$portablePrefs" EQ "1"
+  assign S: Data:Runtime/S REMOVE
+  IF WARN
+    set portableCleanup 10
+    echo "  Bundled WHDLoad preferences: Release failed"
+  ELSE
+    avs-debug "  Bundled WHDLoad preferences: Removed"
+  ENDIF
+ENDIF
+
+IF "$portableCommon" EQ "1"
+  assign WHDCOMMON:
+  set portableCommonRC $RC
+  IF VAL "$portableCommonRC" GE 5
+    set portableCleanup 10
+    echo "  WHDCOMMON: Release failed"
+  ELSE
+    avs-debug "  Bundled Kickstarts: Released"
+  ENDIF
+ENDIF
+
+IF "$portableFonts" EQ "1"
+  assign FONTS: Data:Runtime/Fonts REMOVE
+  IF WARN
+    set portableCleanup 10
+    echo "  Bundled font fallback: Release failed"
+  ELSE
+    avs-debug "  Bundled font fallback: Removed"
+  ENDIF
+ENDIF
+
+LAB DropLibs
+IF "$portableLibs" EQ "1"
+  assign LIBS: Data:Runtime/Libs REMOVE
+  IF WARN
+    set portableCleanup 10
+    echo "  Bundled library fallback: Release failed"
+  ELSE
+    avs-debug "  Bundled library fallback: Removed"
+  ENDIF
+ENDIF
+
+LAB DropWHD
+; Leave any application drawer before releasing the temporary assigns.
+cd SYS:
+IF WARN
+  set portableCleanup 10
+  echo "  Could not leave the application drawer."
+ENDIF
+
+assign WHD0:
+IF WARN
+  set portableCleanup 10
+  echo "  Temporary WHD0 assign: Release failed"
+ELSE
+  avs-debug "  Temporary WHD0 assign: Removed"
+ENDIF
+
+LAB DropAGS
+assign AGS:
+IF WARN
+  set portableCleanup 10
+  echo "  Temporary AGS assign: Release failed"
+ELSE
+  avs-debug "  Temporary AGS assign: Removed"
+ENDIF
+
+LAB DropAVS
+assign AVS:
+IF WARN
+  set portableCleanup 10
+  echo "  Temporary AVS assign: Release failed"
+ELSE
+  avs-debug "  Temporary AVS assign: Removed"
+ENDIF
+
+LAB DropSaves
+; Release WHDSaves only when this launcher created the mapping.
+IF "$portableSaves" EQ "1"
+  assign WHDSaves:
+  IF WARN
+    set portableCleanup 10
+    echo "  Temporary WHDSaves assign: Release failed"
+  ELSE
+    avs-debug "  Temporary WHDSaves assign: Removed"
+  ENDIF
+ENDIF
+
+IF "$portableData" EQ "1"
+  assign Data:
+  IF WARN
+    set portableCleanup 10
+    echo "  Temporary Data assign: Release failed"
+  ELSE
+    avs-debug "  Temporary Data assign: Removed"
+  ENDIF
+ENDIF
+
+LAB Unlock
+; Finish the log while still holding the lock. The lock removal itself
+; is reported on the console; no log writes are made after release.
+IF "{DEBUG}" EQ "DEBUG"
+  avs-debug "  Session result before lock release: $portableResult"
+  avs-debug "  Cleanup status before lock release: $portableCleanup"
+  avs-debug "--- End of locked diagnostics ---"
+ENDIF
+unalias avs-debug
+
+; Keep the lock after incomplete cleanup: a new session must not start
+; with known residual resources. An application error alone is not enough.
+IF "$portableCleanup" EQ "0"
+  delete "$portableLock" QUIET
+  IF WARN
+    set portableCleanup 10
+    echo "  Session lock: Release failed"
+  ELSE
+    IF "{DEBUG}" EQ "DEBUG"
+      echo "  Session lock: Released"
+    ENDIF
+  ENDIF
+ELSE
+  echo "  Session lock: Retained because cleanup was incomplete"
+ENDIF
+
+IF NOT "$portableCleanup" EQ "0"
+  echo "AmigaVision Portable cleanup was incomplete."
+  echo "Reboot AmigaOS before launching again. See AV-Portable.guide."
+  IF "$portableResult" EQ "0"
+    set portableResult $portableCleanup
+  ENDIF
+ENDIF
+
+IF "{DEBUG}" EQ "DEBUG"
+  IF "$portableDebugLog" EQ "1"
+    echo "Diagnostic log: RAM:AmigaVision-Portable.log"
+  ENDIF
+ENDIF
+
+; Prompt after releasing resources. ASK must not replace the saved result.
+IF NOT "$portableResult" EQ "0"
+  echo "AmigaVision Portable returned RC $portableResult."
+  ask "Press Return to close..."
+ELSE
+  IF "{DEBUG}" EQ "DEBUG"
+    echo ""
+    ask "Press Return to close..."
+  ENDIF
+ENDIF
+QUIT $portableResult
+
+; ----------------------------------------------------------------------
+; Error handling
+; ----------------------------------------------------------------------
+; Setup failures enter cleanup only for resources already acquired.
+; Early failures have no session resources to release.
+LAB BadData
+echo "Data: lacks the expected Portable files. Check Info and Assign."
+SKIP Unlock BACK
+
+LAB Conflict
+echo "AVS:, AGS: and WHD0: must all be free. Check Assign."
+IF "{DEBUG}" EQ "DEBUG"
+  echo ""
+  echo "Releasing session resources..."
+ENDIF
+SKIP Unlock BACK
+
+LAB SaveFailure
+echo "Cannot use $portableSaveDir for AmigaVision saves."
+echo "Check that the destination is mounted, accessible and writable."
+IF "$portableDebugLog" EQ "1"
+  avs-debug "  Save destination unavailable: $portableSaveDir"
+ENDIF
+IF "{DEBUG}" EQ "DEBUG"
+  echo ""
+  echo "Releasing session resources..."
+ENDIF
+SKIP DropSaves BACK
+
+LAB BadLayout
+echo "Open AmigaVision Portable in the drawer containing AVS, AVS-MedRes,"
+echo "WHD and Runtime."
+
+LAB EarlyFailure
+ask "Press Return to close..."
+QUIT 20

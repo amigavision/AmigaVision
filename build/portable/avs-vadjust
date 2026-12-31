@@ -1,0 +1,5 @@
+.key ARGS/F
+; Accept stock reset and per-title arguments without changing calibration.
+; Finish at the label so the calling title script continues.
+SKIP DONE
+LAB DONE

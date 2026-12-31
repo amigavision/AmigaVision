@@ -15,6 +15,8 @@ Environment:
 
 --build-all reuses existing main, ECS, and Mini images, builds missing images,
 and prepares listings before packaging all distributions.
+--only accepts portable-aga, portable-ecs and mister-standalone alongside
+the package_distros.py selections.
 Existing release output files are skipped, including their image preparation.
 Image generation uses the configured AVSDEST, AVSTEMP, and build-cache paths.
 Packaging staging, scratch images, and compressed releases use the output drive.
@@ -72,7 +74,6 @@ while [[ $# -gt 0 ]]; do
       ;;
     --only)
       only_packages="$2"
-      package_args+=("$1" "$2")
       shift 2
       ;;
     --main-hdf|--ecs-hdf|--mini-hdf|--listings-dir)
@@ -163,6 +164,21 @@ fi
 output_dir="$(python3 build/user_paths.py "$output_dir")"
 
 if [[ "$build_all" == true ]]; then
+  # These three packages have dedicated Make targets. Forward only the
+  # remaining selections to package_distros.py (an empty --only means all).
+  regular_packages=""
+  if [[ -n "$only_packages" ]]; then
+    IFS=, read -ra selections <<< "$only_packages"
+    for selection in "${selections[@]}"; do
+      case "$selection" in
+        portable-aga|portable-ecs|mister-standalone) ;;
+        *) regular_packages="${regular_packages:+$regular_packages,}$selection" ;;
+      esac
+    done
+  fi
+  if [[ -n "$regular_packages" ]]; then
+    package_args+=(--only "$regular_packages")
+  fi
   # Resolve once so every child receives the exact same destination, including
   # paths with spaces and a user-entered ~/ prefix. Never evaluate shell input.
   case "$output_dir" in
@@ -177,12 +193,20 @@ if [[ "$build_all" == true ]]; then
     exit 1
   fi
   work_dir="$output_dir/.build"
+  failed_releases=""
+  cleanup_stage() {
+    python3 -c 'import sys; sys.path.insert(0, "build"); from package_distros import cleanup_stage_dir; cleanup_stage_dir(sys.argv[1])' "$1"
+  }
   cleanup_distro_work() {
     local status=$?
     trap - EXIT
     printf 'Removing distro build workspace: %s\n' "$work_dir"
-    if ! python3 -c 'import sys; sys.path.insert(0, "build"); from package_distros import cleanup_stage_dir; cleanup_stage_dir(sys.argv[1])' "$work_dir"; then
+    if ! cleanup_stage "$work_dir"; then
       printf 'error: could not remove distro build workspace: %s\n' "$work_dir" >&2
+      status=1
+    fi
+    if [[ -n "$failed_releases" ]]; then
+      printf 'Failed distro targets:%s\n' "$failed_releases" >&2
       status=1
     fi
     exit "$status"
@@ -191,6 +215,42 @@ if [[ "$build_all" == true ]]; then
   mkdir -p "$work_dir"
   export DISTRO_DATE="$date_stamp" DISTRO_OUT="$output_dir"
   build_dest="$(python3 build/user_paths.py "${AVSDEST:-$HOME/Developer/AV-Output}")"
+  # Publish only release archives. Raw disks, checksums and build reports
+  # stay in the private stage. Free each large disk before the next build.
+  build_release() {
+    local target="$1" name="$2" stage file
+    stage="$(mktemp -d "$work_dir/release.XXXXXXXX")"
+    local args=("DISTRO_DATE=$date_stamp" "DISTRO_OUT=$output_dir")
+    local files=()
+    if [[ "$target" == mister-standalone ]]; then
+      files=("$name.img.xz")
+      args+=("MISTER_STANDALONE_OUTPUT=$stage/$name.img.xz" "AMIGAVISION_HDF=$main_hdf"
+             "DISTRO_LISTINGS_DIR=$listings_dir")
+    else
+      files=("$name.hdf.xz" "$name.lha")
+      args+=("PORTABLE_OUT=$stage" "PORTABLE_TEMP=$stage/work" PORTABLE_XZ=1)
+    fi
+    if ! "${MAKE:-make}" "$target" "${args[@]}"; then
+      # A failed combined build may have left an incomplete stock HDF.
+      # Independent packaging failures should not block unrelated releases.
+      case "$target" in
+        image-portable|image-ecs-portable) return 1 ;;
+      esac
+      failed_releases="$failed_releases $target"
+      cleanup_stage "$stage"
+      return 0
+    fi
+    for file in "${files[@]}"; do
+      if [[ ! -s "$stage/$file" ]]; then
+        printf 'error: %s did not create %s\n' "$target" "$file" >&2
+        return 1
+      fi
+    done
+    for file in "${files[@]}"; do
+      mv -n "$stage/$file" "$output_dir/$file"
+    done
+    cleanup_stage "$stage"
+  }
   # Prefer configured images, then images from an earlier distro run on this
   # drive. Build only missing images and pass the selected paths to packaging.
   ensure_image() {
@@ -207,7 +267,13 @@ if [[ "$build_all" == true ]]; then
     else
       printf 'Building missing image in configured AVS locations: %s\n' "$selected"
       mkdir -p "$build_dest"
-      "${MAKE:-make}" "$target" "DISTRO_DATE=$date_stamp" "DISTRO_OUT=$output_dir"
+      if [[ "$target" == image ]] && needs_package portable-aga; then
+        build_release image-portable "$portable_aga"
+      elif [[ "$target" == image-ecs ]] && needs_package portable-ecs; then
+        build_release image-ecs-portable "$portable_ecs"
+      else
+        "${MAKE:-make}" "$target" "DISTRO_DATE=$date_stamp" "DISTRO_OUT=$output_dir"
+      fi
       if [[ ! -f "$selected" ]]; then
         printf 'error: %s did not create %s\n' "$target" "$selected" >&2
         return 1
@@ -218,10 +284,20 @@ if [[ "$build_all" == true ]]; then
   wants_package() {
     [[ -z "$only_packages" || ",$only_packages," == *",$1,"* ]]
   }
+  portable_aga="AmigaVision-Portable-AGA-$date_stamp"
+  portable_ecs="AmigaVision-Portable-ECS-$date_stamp"
+  standalone="AmigaVision-MiSTer-Standalone-$date_stamp"
   needs_package() {
     wants_package "$1" || return 1
     local filename
     case "$1" in
+      portable-aga|portable-ecs)
+        local base="$portable_aga"
+        if [[ "$1" == portable-ecs ]]; then base="$portable_ecs"; fi
+        [[ ! -f "$output_dir/$base.hdf.xz" || ! -f "$output_dir/$base.lha" ]]
+        return
+        ;;
+      mister-standalone) filename="$standalone.img.xz" ;;
       amiga) filename="AmigaVision-Amiga-$date_stamp.img.xz" ;;
       amiga-ecs) filename="AmigaVision-Amiga-ECS-$date_stamp.img.xz" ;;
       pi) filename="AmigaVision-RPi-$date_stamp.img.xz" ;;
@@ -233,20 +309,29 @@ if [[ "$build_all" == true ]]; then
     esac
     [[ ! -f "$output_dir/$filename" ]]
   }
-  if needs_package mister || needs_package emulators || needs_package amiga || needs_package pi || needs_package pistorm-aga; then
+  needs_listings() {
+    needs_package mister || needs_package mister-standalone || needs_package emulators
+  }
+  if needs_listings || needs_package amiga || needs_package pi || needs_package pistorm-aga; then
     ensure_image "$main_hdf" AmigaVision.hdf image main_hdf
   fi
   if needs_package amiga-ecs || needs_package pistorm-ecs; then
-    ensure_image "$ecs_hdf" AmigaVision-ECS.hdf ecs-image ecs_hdf
+    ensure_image "$ecs_hdf" AmigaVision-ECS.hdf image-ecs ecs_hdf
   fi
   if needs_package mini; then
     ensure_image "$mini_hdf" AmigaVision-Mini.hdf mini-image mini_hdf
   fi
-  if needs_package mister || needs_package emulators; then
+  if needs_listings; then
     listings_dir="${listings_dir:-$(dirname "$main_hdf")/listings}"
     "${MAKE:-make}" distro-listings "AMIGAVISION_HDF=$main_hdf" "DISTRO_DATE=$date_stamp" "DISTRO_OUT=$output_dir" \
       "DISTRO_LISTINGS_DIR=$listings_dir"
   fi
+  # A reused HDF has no prepared workspace. Build just the missing Portable
+  # releases in that case, or when selected independently.
+  if needs_package portable-aga; then build_release portable-aga "$portable_aga"; fi
+  if needs_package portable-ecs; then build_release portable-ecs "$portable_ecs"; fi
+  if needs_package mister-standalone; then build_release mister-standalone "$standalone"; fi
+  if [[ -n "$only_packages" && -z "$regular_packages" ]]; then exit 0; fi
   # Image building above keeps its native workspace/cache settings. Only the
   # packaging phase uses the selected output drive for default scratch files.
   mkdir -p "$work_dir/tmp"
@@ -256,6 +341,8 @@ if [[ "$build_all" == true ]]; then
   # A complete distro run always publishes compressed release artifacts.
   package_args+=(--archive --emulator-archive)
   archive_choice_explicit=true
+elif [[ -n "$only_packages" ]]; then
+  package_args+=(--only "$only_packages")
 fi
 
 if [[ ! -t 0 && "$build_all" == false && "$all_packages" == false && "$archive_choice_explicit" == false ]]; then

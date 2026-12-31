@@ -72,16 +72,21 @@ default: help
 IMAGE_UPDATE_ARGS ?= --incremental
 IMAGE_CLONE_ARGS ?=
 BASE_IMAGE_ARGS ?=
-IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/AmigaVision.yaml --all-games --all-demoscene -d ${AVSCONTENT}/extra_dirs/Music::DH1:Music -o "$(subst ",,${AVSDEST})" --temp-dir "$(subst ",,${AVSTEMP})"
+AGA_CONFIG_ARGS = -c configs/AmigaVision.yaml
+ECS_CONFIG_ARGS = -c configs/AmigaVision-ECS.yaml --chipset-profile ecs
+STOCK_CONTENT_ARGS = --all-games --all-demoscene -d ${AVSCONTENT}/extra_dirs/Music::DH1:Music
+IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) $(AGA_CONFIG_ARGS) $(STOCK_CONTENT_ARGS) -o "$(subst ",,${AVSDEST})" --temp-dir "$(subst ",,${AVSTEMP})"
 MINI_IMAGE_PREP_CMD = pipenv run build/avs_imager.py --image-size-bytes 0 --boot-extra-bytes 0 $(MINI_IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/AmigaVision-Mini.yaml --auto-lists --single-image-hires -d "$(subst ",,${AVSCONTENT})/extra_dirs/LessMusic/Jan Reinert Karlsen (Interphace) - To the Beach.mod::DH1:Music/Jan Reinert Karlsen (Interphace) - To the Beach.mod" -o "$(subst ",,${AVSDEST})" --temp-dir "$(MINI_TEMP)"
 TEST_IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/Test.yaml --auto-lists -o "$(subst ",,${AVSDEST})"
 TEST_DRY_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/Test.yaml --only-avs-tree --auto-lists -o "$(subst ",,${AVSDEST})"
-ECS_IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(ECS_IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/AmigaVision-ECS.yaml --chipset-profile ecs --temp-dir "$(ECS_TEMP)" --all-games --all-demoscene -d ${AVSCONTENT}/extra_dirs/Music::DH1:Music -o "$(subst ",,${AVSDEST})"
+ECS_IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(ECS_IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) $(ECS_CONFIG_ARGS) --temp-dir "$(ECS_TEMP)" $(STOCK_CONTENT_ARGS) -o "$(subst ",,${AVSDEST})"
 MAKE_MANIFESTS_CMD = pipenv run build/avs_index.py --make-manifests --only-missing
 MAKE_LISTINGS_CMD = $(PYTHON) build/generate_listings.py "$(subst ",,${AVSTEMP})/DH1/AVS-MedRes" "$(subst ",,${DISTRO_LISTINGS_DIR})"
 define FINALIZE_MAIN_IMAGE
 test -f "$(subst ",,${AMIGAVISION_HDF})"
 @$(MAKE_LISTINGS_CMD)
+endef
+define CLEAN_MAIN_WORKSPACE
 @echo "Removing completed main temp workspace..."
 @rm -rf "$(subst ",,${AVSTEMP})"
 endef
@@ -113,7 +118,8 @@ help:
 		'make ecs-artwork' \
 		'Pre-render changed ECS thumbnails from the existing high-resolution IFF masters, without dithering.' \
 		'' \
-		'make ecs-dry / make ecs-image' \
+		'make ecs-dry / make image-ecs' \
+		'make image-portable / make image-ecs-portable' \
 		'Build the shared ECS menu or AmigaVision-ECS.hdf with hi-res and med-res 16-color launchers in a separate workspace.' \
 		'' \
 		'make backfill-ecs-archives / make backfill-ecs-metadata / make backfill-ecs-metadata-apply' \
@@ -354,15 +360,67 @@ prepare-image-temp:
 	@$(MAKE_MANIFESTS_CMD)
 	@$(IMAGE_PREP_CMD)
 
+# Reuse the stock target once, even if both names appear on the command line.
+.PHONY: image-portable image-ecs-portable
+image-portable: image
+image-ecs-portable: image-ecs
+
+portable-aga-goal := $(filter image-portable,$(MAKECMDGOALS))
+portable-ecs-goal := $(filter image-ecs-portable,$(MAKECMDGOALS))
+ifneq ($(portable-aga-goal)$(portable-ecs-goal),)
+portable-id := $(shell $(PYTHON) -c 'import uuid; print(uuid.uuid4().hex)')
+ifeq ($(portable-id),)
+$(error Cannot create a preparation ID with $(PYTHON))
+endif
+endif
+
+PORTABLE_OUT ?= $(subst ",,$(AVSDEST))/portable
+PORTABLE_TEMP ?= $(PORTABLE_OUT)/work
+portable-package = pipenv run python -B build/package_portable.py --output "$(PORTABLE_OUT)" \
+	--temp "$(PORTABLE_TEMP)" --version "$(DISTRO_DATE)" --amiberry "$(AMIBERRYBIN)" \
+	--kickstart "$(subst ",,$(KICKSTART_ROM))" $(if $(filter 1,$(PORTABLE_XZ)),--xz --xz-preset "$(AMIGA_XZ_PRESET)") \
+	$(if $(filter 1,$(PORTABLE_KEEP_WORKSPACE)),--keep)
+portable-check = $(portable-package) --check-paths $(BASE_IMAGE_ARGS)
+
+.PHONY: portable-ecs portable-aga portable-retry
+portable-ecs: portable-edition = ECS
+portable-aga: portable-edition = AGA
+portable-ecs portable-aga:
+	@$(portable-check)
+	@set -e; \
+	mkdir -p "$(PORTABLE_TEMP)" "$(PORTABLE_OUT)"; \
+	work=$$(mktemp -d "$(PORTABLE_TEMP)/$(portable-edition).XXXXXXXX"); \
+	echo "Preparing $(portable-edition) in $$work"; \
+	id=$${work##*.}; \
+	AVSTEMP="$$work" AVSCACHE_ROOT="$$work/cache" pipenv run build/avs_imager.py \
+		--prepare-only --no-build-cache --stage-id "$$id" $(BASE_IMAGE_ARGS) \
+		$($(portable-edition)_CONFIG_ARGS) $(STOCK_CONTENT_ARGS) --temp-dir "$$work" -o "$(PORTABLE_OUT)"; \
+	$(portable-package) --workspace "$$work" --stage-id "$$id" --variant $(portable-edition); \
+	if [ "$(PORTABLE_KEEP_WORKSPACE)" != 1 ]; then rm -rf "$$work"; fi
+
+portable-retry:
+	@test -n "$(PORTABLE_RECEIPT)" || { echo "Set PORTABLE_RECEIPT to the printed retry.json path"; exit 1; }
+	@$(portable-package) --retry "$(PORTABLE_RECEIPT)"
+
 image:
+ifdef portable-aga-goal
+	@$(portable-check)
+endif
 	$(call print-start-time)
 	@$(MAKE_MANIFESTS_CMD)
-	@$(IMAGE_PREP_CMD)
+	@$(IMAGE_PREP_CMD)$(if $(portable-aga-goal), --stage-id $(portable-id))
 	@$(MAKE) clone-amiberry
 	@$(FINALIZE_MAIN_IMAGE)
+ifdef portable-aga-goal
+	@$(portable-package) --workspace "$(subst ",,${AVSTEMP})" --variant AGA \
+		--stage-id $(portable-id) --stock "$(subst ",,${AMIGAVISION_HDF})"
+endif
+ifneq ($(if $(portable-aga-goal),$(PORTABLE_KEEP_WORKSPACE)),1)
+	@$(CLEAN_MAIN_WORKSPACE)
+endif
 	@printf '\a'
 
-.PHONY: ecs-artwork ecs-image ecs-dry
+.PHONY: ecs-artwork image-ecs ecs-dry
 ecs-artwork:
 	@pipenv run python build/ecs_artwork.py
 
@@ -370,12 +428,20 @@ ecs-dry:
 	@mkdir -p "$(ECS_TEMP)" "$(subst ",,${AVSDEST})"
 	@AVSTEMP="$(ECS_TEMP)" AVSCACHEGEN=ecs $(ECS_IMAGE_PREP_CMD) --only-avs-tree
 
-ecs-image:
+image-ecs:
+ifdef portable-ecs-goal
+	@$(portable-check)
+endif
 	@mkdir -p "$(ECS_TEMP)" "$(subst ",,${AVSDEST})"
 	@$(MAKE_MANIFESTS_CMD)
-	@AVSTEMP="$(ECS_TEMP)" AVSCACHEGEN=ecs $(ECS_IMAGE_PREP_CMD)
+	@AVSTEMP="$(ECS_TEMP)" AVSCACHEGEN=ecs $(ECS_IMAGE_PREP_CMD)$(if $(portable-ecs-goal), --stage-id $(portable-id))
 	@$(MAKE) clone-amiberry AVSTEMP="$(ECS_TEMP)"
 	@test -f "$(subst ",,${AVSDEST})/AmigaVision-ECS.hdf"
+ifdef portable-ecs-goal
+	@$(portable-package) --workspace "$(ECS_TEMP)" --variant ECS \
+		--stage-id $(portable-id) --stock "$(subst ",,${AVSDEST})/AmigaVision-ECS.hdf"
+endif
+ifneq ($(if $(portable-ecs-goal),$(PORTABLE_KEEP_WORKSPACE)),1)
 	@echo "Removing completed ECS temp workspace..."
 	@rm -rf "$(subst ",,$(ECS_TEMP))"
 	@if [ "$(ECS_KEEP_CACHE)" != "1" ]; then \
@@ -383,6 +449,7 @@ ecs-image:
 		pipenv run python build/avs_image_update.py --clear-cache-for "$(subst ",,${AVSDEST})/AmigaVision-ECS.hdf" && \
 		$(PYTHON) build/remove_build_cache.py "$(BUILD_CACHE_ROOT)/build/ecs"; \
 	fi
+endif
 
 clone-amiberry:
 	$(call print-start-time)
@@ -425,6 +492,7 @@ image-amiberry:
 	@$(IMAGE_PREP_CMD)
 	@$(MAKE) clone-amiberry
 	@$(FINALIZE_MAIN_IMAGE)
+	@$(CLEAN_MAIN_WORKSPACE)
 	@printf '\a'
 
 mini-image:
@@ -471,7 +539,6 @@ cd32:
 
 distros:
 	$(call print-start-time)
-	@$(if $(strip $(DISTRO_PACKAGES)),:,echo "Building all the distros will take about 50 minutes on a MacBook M1.")
 	@echo "Packaging $(if $(strip $(DISTRO_PACKAGES)),selected,all) distributions; detailed stage timings will be logged."
 	@$(DISTRO_PACKAGE_PROMPT) --build-all $(if $(strip $(DISTRO_PACKAGES)),--only "$(DISTRO_PACKAGES)") all
 

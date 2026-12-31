@@ -1,6 +1,7 @@
 """PFS partition sizing shared by staged and manifest-based image builds."""
 import math
 
+DEFAULT_IMAGE_SIZE_BYTES = 17_830_000_000
 CYLINDER_BYTES = 512 * 16 * 63
 
 
@@ -16,9 +17,14 @@ def partition_layout(sizes, image_size_bytes=0, boot_extra_bytes=0):
               for volume, size in sizes.items()]
     if not image_size_bytes:
         return layout
-    if list(sizes) != ['DH0', 'DH1']:
-        raise ValueError('Fixed-size images require DH0 and DH1')
     available = image_size_bytes // CYLINDER_BYTES - 2
+    if list(sizes) in (['AVPECS'], ['AVPAGA']) and not boot_extra_bytes:
+        volume, size = next(iter(sizes.items()))
+        if available < minimum_cylinders(size):
+            raise ValueError(f'Payload and partition reserves do not fit the {image_size_bytes}-byte image limit')
+        return [[volume, available]]
+    if list(sizes) != ['DH0', 'DH1']:
+        raise ValueError('Fixed-size images require DH0 and DH1 or a single Portable partition')
     if available - layout[0][1] < layout[1][1]:
         # Reclaim optional boot space before rejecting a fixed-size image.
         # Explicit boot reserves remain mandatory; the filesystem allowance
