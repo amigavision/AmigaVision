@@ -40,7 +40,7 @@ If you run other console or computer cores in PAL mode, just add local overrides
 
 ## ⬆️ Upgrading
 
-Replace the previous launchers in `_Console/_Amiga CD32 Games` and install the new visual settings. Native launchers use the `CD32_` prefix to avoid loading old `CD32-` configs. 
+Replace the previous launchers in `_Console/_Amiga CD32 Games` and install the new visual settings. Native launchers use the `CD32_` prefix to avoid loading old `CD32-` configs.
 
 Keep a backup of `CD32-Saves.hdf`. The native core uses NVRAM and does not import saves from that HDF. The old CD32Emulator hard disk images and storage-specific packages are no longer required.
 
