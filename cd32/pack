@@ -42,7 +42,8 @@ else
     rm -f "$output_path"
   fi
   # Older staging trees may contain runtime images, machine CFGs and variant ZIPs.
-  mkdir -p "$stage_dir/config" "$stage_dir/_Console/_Amiga CD32 Games"
+  mkdir -p "$stage_dir/games/Amiga" "$stage_dir/config" "$stage_dir/_Console/_Amiga CD32 Games"
+  cp "$output_dir/games/Amiga/CD32.rom" "$stage_dir/games/Amiga/"
   cp -R "$output_dir"/{Presets,Shadow_Masks,Filters} "$stage_dir/"
   cp "$output_dir/_Console/_Amiga CD32 Games/"*.mgl "$stage_dir/_Console/_Amiga CD32 Games/"
   cp "$output_dir/config/"CD32_*_{gamma.cfg,scaler.cfg,shmask.cfg,vadjust.dat} "$stage_dir/config/"

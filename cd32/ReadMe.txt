@@ -8,12 +8,12 @@ While the CD³² never really got its time to shine because of Commodore's bankr
 
 ## 📥 Installation
 
-This standalone package uses the Amiga (Minimig) core’s native CD32 support. The same launchers work with games on SD, USB and NAS. You supply the ROM and disc images.
+This standalone package uses the Amiga (Minimig) core’s native CD32 support. The same launchers work with games on SD, USB and NAS. You supply the disc images.
 
-1. Update MiSTer Main and the Amiga core to versions with native CD32 MGL support.
+1. Make sure MiSTer Main and the Amiga core are on the latest versions with native CD32 MGL support.
 2. Copy the package contents to the root of your MiSTer installation. Merge the folders to keep your other cores and settings.
-3. Put your combined 1 MiB CD32 ROM in the `games/Amiga` folder and name it `CD32.rom`. If you have two 512 KiB ROMs, put both in that folder. Name the main ROM `CD32.rom` and the extended ROM `CD32_ext.rom`. Check that “Start CD32 Game” is available in the Amiga core menu.
-4. Put your CHDs in one `games/AmigaCD32` folder. Match the filenames at the end of this file, including spaces and years.
+3. Check that “Start CD32 Game” is available in the Amiga core menu. If it’s unavailable, make sure the first `Amiga` folder MiSTer finds contains the included `CD32.rom` file. See the search order below.
+4. Put your CHDs in a `games/AmigaCD32` folder. Match the filenames at the end of this file, including spaces and years.
 
 ### Where to put your games
 
@@ -28,17 +28,19 @@ At each location MiSTer also checks for a legacy `AmigaCD32` folder at the stora
 
 ### MiSTer.ini settings
 
-For AmigaVision’s 1080p and 4K display presets, set the following in the global [MiSTer] section of MiSTer.ini:
+For AmigaVision’s 1080p and 4K display presets and 5× PAL Overscale, set the following in the global [MiSTer] section of MiSTer.ini:
 
 ```
 video_mode_pal=9
 ```
 
-This selects 1080p at 50 Hz for PAL. It also affects other PAL cores unless you override their video mode individually. Each launcher loads its own gamma, scaler, shadow mask and vertical adjustment settings.
+This selects 1080p at 50 Hz for PAL. It also affects other PAL cores unless you override their video mode individually, but very few consoles run in PAL — if you want the. Each launcher loads its own gamma, scaler, shadow mask and vertical adjustment settings.
+
+If you run other console or computer cores in PAL mode, just add local overrides to those specific cores. This needs to be the global default since it needs to apply to all the various CD32 MGLs.
 
 ## ⬆️ Upgrading
 
-Replace the previous launchers in `_Console/_Amiga CD32 Games` and install the new visual settings. Native launchers use the `CD32_` prefix to avoid loading old `CD32-` configs. If your ROM was in `games/AmigaCD32`, check its size and copy the required ROM files to `games/Amiga`.
+Replace the previous launchers in `_Console/_Amiga CD32 Games` and install the new visual settings. Native launchers use the `CD32_` prefix to avoid loading old `CD32-` configs. 
 
 Keep a backup of `CD32-Saves.hdf`. The native core uses NVRAM and does not import saves from that HDF. The old CD32Emulator hard disk images and storage-specific packages are no longer required.
 

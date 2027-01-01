@@ -158,6 +158,14 @@ def generate(root: Path, output: Path) -> None:
     if not games:
         raise FileNotFoundError(f"No CHD filenames under {root / 'AmigaCD32'}")
 
+    content = Path(os.environ["AVSCONTENT"].strip('"').strip("'")).expanduser()
+    rom = content / "cd32" / "games" / "AmigaCD32" / "CD32.rom"
+    if rom.stat().st_size != 1024 * 1024:
+        raise ValueError(f"Expected a combined 1 MiB CD32 ROM at {rom}")
+    rom_dir = output / "games" / "Amiga"
+    rom_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(rom, rom_dir / "CD32.rom")
+
     visuals = root.parent / "content" / "distro_mister"
     launchers = output / "_Console" / "_Amiga CD32 Games"
     config = output / "config"
