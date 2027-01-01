@@ -41,7 +41,11 @@ else
   else
     rm -f "$output_path"
   fi
-  cp -R "$output_dir"/. "$stage_dir/"
+  # Older staging trees may contain runtime images, machine CFGs and variant ZIPs.
+  mkdir -p "$stage_dir/config" "$stage_dir/_Console/_Amiga CD32 Games"
+  cp -R "$output_dir"/{Presets,Shadow_Masks,Filters} "$stage_dir/"
+  cp "$output_dir/_Console/_Amiga CD32 Games/"*.mgl "$stage_dir/_Console/_Amiga CD32 Games/"
+  cp "$output_dir/config/"CD32_*_{gamma.cfg,scaler.cfg,shmask.cfg,vadjust.dat} "$stage_dir/config/"
   cp "$script_dir/ReadMe.txt" "$stage_dir/ReadMe.txt"
   if [ "$skip_archive" = "--skip-archive" ]; then
     find "$stage_dir" -type f \( -name '.DS_Store' -o -name '._*' \) -delete

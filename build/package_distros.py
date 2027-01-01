@@ -497,7 +497,7 @@ def build_cd32_release(args, output_path, dry_run=False):
     require_dir(cd32_root, "CD32 distro root")
     generator = cd32_root / "make_cd32_mgl_cfg.py"
     pack_script = cd32_root / "pack"
-    require_file(generator, "CD32 config generator")
+    require_file(generator, "CD32 launcher generator")
     require_file(pack_script, "CD32 pack script")
 
     env = None if dry_run else compression_environment(output_path)
@@ -506,7 +506,7 @@ def build_cd32_release(args, output_path, dry_run=False):
         # the user's configured AVSDEST and persistent build caches.
         env["AVSDEST"] = str(Path(env["TMPDIR"]).parent / "cd32")
 
-    log_step("Generating CD32 preset variants")
+    log_step("Generating native CD32 launchers and visual settings")
     run_command([sys.executable, str(generator)], dry_run=dry_run, env=env)
 
     if skip_archive(args):

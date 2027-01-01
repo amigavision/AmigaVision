@@ -332,7 +332,7 @@ If you only need a specific packaged output instead of the full release set, use
 - `make mister`
   Package the MiSTer release artifact.
 - `make cd32`
-  Generate the CD32 SD/USB/NAS payloads and build the CD32 MiSTer release artifact.
+  Build one native MiSTer CD32 package for SD, USB and NAS.
 - `make pi`
   Build the Raspberry Pi / RePlayOS `.img.xz` package from the configured compressed blank base image.
 

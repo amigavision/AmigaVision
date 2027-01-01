@@ -6,58 +6,41 @@ If you are unfamiliar with the Amiga CD³², it was essentially an Amiga 1200 wi
 
 While the CD³² never really got its time to shine because of Commodore's bankruptcy soon after launch, there are some fun expansions of existing Amiga games with great CD audio and Full Motion Video intros, so some of its ~150 games are worth checking out.
 
-## ✅ Features
-
-* Fully stand-alone — no AmigaVision install required. If you only want CD32 games (although you’d be missing out on most of the Amiga classics! 😄), this works by itself.
-* Launch CD32 games straight from the MiSTer menu — no keyboard or mouse required, just your controller.
-* Forget juggling obscure settings like NoFastMem, Instruction Cache, or that one game needing Volume Control off — we handle all that automatically.
-* Uses AmigaVision's scanline and shadow masks presets.
-* Uses AmigaVision's scaling presets, which are considered the best in the business. 😅
-* Games that can make use of AmigaVision's 5×PAL Overscale presets — like Chaos Engine CD32 — now use that on a per-game basis when a game can handle it. More info on this: [https://amiga.vision/5x]
-
 ## 📥 Installation
 
-Simply copy the contents to the root of your MiSTer drive. For platforms that ask, you should of course Merge with the existing files, and overwrite any existing files if asked (e.g. if you already have the main AmigaVision installed, especially the ones that contain a CD32 setup). The unpacked files are the default SD card setup.
+This standalone package uses the Amiga (Minimig) core’s native CD32 support. The same launchers work with games on SD, USB and NAS. You supply the ROM and disc images.
 
-If you are not using an external USB drive or a NAS/CIFS share to store your game setup, you can delete `USB.zip` and `NAS.zip`.
+1. Update MiSTer Main and the Amiga core to versions with native CD32 MGL support.
+2. Copy the package contents to the root of your MiSTer installation. Merge the folders to keep your other cores and settings.
+3. Put your combined 1 MiB CD32 ROM in `games/Amiga/CD32.rom`. If you have two 512 KiB ROMs, use `CD32.rom` and `CD32_ext.rom` in that same folder. Check that “Start CD32 Game” is available in the Amiga core menu.
+4. Put your CHDs in one `games/AmigaCD32` folder. Match the filenames at the end of this file, including spaces and years.
 
-If you *are* using an external USB drive for storing your game setup, there is an included `USB.zip` file that you should use instead — this unpacks in the same way as the main archive, and you copy these files to your MiSTer USB drive.
+### Where to put your games
 
-If you are using a NAS/Samba/CIFS share for your CD32 setup, use the included `NAS.zip` variant instead. That package points the config files at `fat/cifs/games/AmigaCD32`.
+MiSTer uses the first AmigaCD32 folder it finds. On a standard SD installation it checks these locations in order:
+
+* USB drives 0 through 5 — `/media/usb0/games/AmigaCD32/` through `/media/usb5/games/AmigaCD32/`
+* Network — `/media/network/games/AmigaCD32/`
+* CIFS — `/media/fat/cifs/games/AmigaCD32/`
+* SD card — `/media/fat/games/AmigaCD32/`
+
+At each location MiSTer also checks for a legacy `AmigaCD32` folder at the storage root first. Even an empty folder can hide games on another drive. Keep the collection together and mount network shares before launching a game. The ROM lookup uses the same search order for the separate `Amiga` folder.
 
 ### MiSTer.ini settings
 
-Then, as CD32 is probably the only PAL console you have, add this line to your global `MiSTer.ini`:
+For AmigaVision’s 1080p and 4K display presets, set the following in the global [MiSTer] section of MiSTer.ini:
 
 ```
 video_mode_pal=9
 ```
 
-We need this to ensure that the scaling works properly, and it will run all PAL games (probably only the CD32 unless you use computer cores like the C64) at 1080p at 50hz. Both AmigaVision and this CD32 setup is optimized for 1080p/4K TVs and monitors, and if you are running other resolutions, you are probably used to editing your `INI` file anyway.
-
-If you are one of the sickos 😅 that want to run SNES at 50hz PAL in 1200p, there's an easy solution — do a per-system setting for those systems to override the global default. For the CD32 core to work with the MGL approach without adding 100s of configuration settings to `MiSTer.ini`, this is the easiest approach.
-
-In short, add this line to your `INI` file, and if you have other systems that you want to run in 50hz at other solutions, add overrides for those. If none of this makes any sense to you, don't worry — this setting will not mess with the majority of the popular cores on the MiSTer.
-
+This selects 1080p at 50 Hz for PAL. It also affects other PAL cores unless you override their video mode individually. Each launcher loads its own gamma, scaler, shadow mask and vertical adjustment settings.
 
 ## ⬆️ Upgrading
 
-As is the case with the main AmigaVision setup, the same goes for this CD32 setup — always do a clean install and replace all the files with the exception of your `CD32-Saves.hdf`. Configuration files may change over time, even if it’s not obvious from the folder listing — always replace them to stay up to date.
+Replace the previous launchers in `_Console/_Amiga CD32 Games` and install the new visual settings. Native launchers use the `CD32_` prefix to avoid loading old `CD32-` configs. If your ROM was in `games/AmigaCD32`, check its size and copy the required ROM files to `games/Amiga`.
 
-### Previous CD32 Setup
-
-* If you already had AmigaVision installed, some files like the `Presets`, `Filters` and `Shadow_Masks` will already exist — you can skip these or overwrite them, it doesn't matter, they are identical.
-* If you had the previous CD32 setup, be sure to overwrite the old `CD32.hdf` for this new setup to work.
-* If you already had the previous AmigaVision CD32 support, you can delete the `_Consoles/Amiga CD32.mgl` file — it is no longer needed, and in fact will not do anything useful if you start it.
-
-
-As usual, when in doubt, overwrite. **Except for your save files.**
-
-## 🎮 Adding Games
-
-Put your CD32 disc images in the `games/AmigaCD32` directory. You have to use the MiSTer CD32 CHD pack, or rename your own CHD images according to the naming scheme for the MGLs to work. 
-
-The expected names are listed at the bottom of this file. We do not support `bin/cue` or `ISO` files. Because why would you want to waste space like that? 😅
+Keep a backup of `CD32-Saves.hdf`. The native core uses NVRAM and does not import saves from that HDF. The old CD32Emulator hard disk images and storage-specific packages are no longer required.
 
 ## 🛝 Playing a Game
 
@@ -88,11 +71,6 @@ The CD32 wasn't exactly a paragon of a console with incredible games, and was cu
 * **Speedball 2** — Does not have the iconic music of the original Amiga version, but new voice-over and great ambient soundscapes makes this a great 2-player experience.
 * **Super Skidmarks** — Great overhead racer. If you loved RC Pro-AM on Nintendo, you will love this. Supports 4 players at once, because you can easily get 3 of your closest friends together for a retro game night, right? Right?
 * **Superfrog** — Every system needs a mascot platformer, obviously. This game is arguably the one for Amiga. Ignore Zool, play this instead.
-
-## 🤩 Fun Facts
-
-* We generate 1280 config files to ensure these CD32 games work on MiSTer.
-* We generate 10 different hard disk images to power these.
 
 ## 🐭 Games That Still Require a Mouse
 
@@ -176,12 +154,6 @@ The following 68 games will use hand-tuned 5×PAL Overscale presets:
 * Wild Cup Soccer
 * Wing Commander
 
-## 🤝 Compatibility
-
-This is not a *real* CD32 core for the MiSTer. It uses the CD Audio support that was added to the Amiga (Minimig) core, and uses a program called CD32-Emulator to run CD32 games. 
-
-[Check the compatibility spreadsheet to see which games currently run on MiSTer](https://docs.google.com/spreadsheets/d/1iNO0tp8hlV959-MnsI8S7j5xPWghIR0zdI9LwVyBF2w)
-
 ## 📝 Addendum: File Naming Convention
 
 Here are the file names that the setup expects for it to work properly — without these filenames, the game will not launch:
@@ -191,7 +163,6 @@ Alfred Chicken (1993).chd
 Alien Breed - Tower Assault (1994).chd
 Alien Breed 3D (1995).chd
 Alien Breed Special Edition (1994).chd
-All Terrain Racing (1995).chd
 Arabian Nights (1993).chd
 Arcade Pool (1994).chd
 Banshee (1994).chd
@@ -207,6 +178,7 @@ Bubba 'N' Stix (1994).chd
 Bubble and Squeak (1994).chd
 Bump 'N' Burn (1994).chd
 Castles II - Siege & Conquest (1993).chd
+Castlevania (2025).chd
 Chambers of Shaolin (1993).chd
 Chaos Engine (1994).chd
 Clockwiser (1994).chd
@@ -273,19 +245,19 @@ Pinball Fantasies (1993).chd
 Pinball Illusions (1995).chd
 Pinball Prelude (1996).chd
 Pirates! Gold (1993).chd
+Pong4K (2019).chd
 Prey - An Alien Encounter (1993).chd
 Project-X (1993).chd
 Projekt Lila (German) (2016).chd
 Quik the Thunder Rabbit (1994).chd
 Rise of the Robots (1994).chd
-Road Avenger (AGA) (2018).chd
+Road Avenger (2018).chd
 Roadkill (1995).chd
 Ryder Cup by Johnnie Walker (1993).chd
 Sabre Team (1994).chd
 Seek & Destroy (1993).chd
 Seven Gates of Jambala (1993).chd
 Shadow Fighter (1995).chd
-Simon the Sorcerer (1994).chd
 Soccer Kid (1994).chd
 Soccer Superstars (1995).chd
 Speedball 2 (1995).chd
@@ -302,7 +274,7 @@ Superfrog (1994).chd
 Surf Ninjas (1993).chd
 Syndicate (1995).chd
 Theme Park (1995).chd
-TimeGal (AGA) (2017).chd
+TimeGal (2017).chd
 Top Gear 2 (1994).chd
 Total Carnage (1994).chd
 Trivial Pursuit (1994).chd

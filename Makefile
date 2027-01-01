@@ -204,7 +204,7 @@ help:
 		'Build a flashable Mr. Fusion-based MiSTer image that installs offline and auto-boots AmigaVision (macOS).' \
 		'' \
 		'make cd32' \
-		'Generate the CD32 SD/USB/NAS payloads and build the CD32 MiSTer release artifact.' \
+		'Build one native MiSTer CD32 package for SD, USB and NAS.' \
 		'' \
 		'make screenshots' \
 		'Create scaled IFF images from arbitrary PNG files placed in screenshots.' \
