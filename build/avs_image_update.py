@@ -308,10 +308,26 @@ def reuse_reason(image, state, plan, force=False):
     return None
 
 
+# Keep the fresh-image safeguard for startup and early display setup only.
+# Workbench tools and other commands in the same drawers are normal payload.
+BOOT_FILES = frozenset({
+    'dh0/s/startup-sequence',
+    'dh0/s/avs-launcher-monitors',
+    'dh0/s/avs-launcher-display-setup',
+    'dh0/s/avs-resolution-setup',
+    'dh0/s/avs-launcher-frequency',
+    'dh0/s/avs-launcher-start',
+    'dh0/c/avs-uname',
+    'dh0/c/avs-display-setup',
+    'dh0/c/avs-resolution-setup',
+    'dh0/c/avs-display-confirm',
+    'dh0/c/avs-vadjust',
+})
+
+
 def boot_changes(previous, current):
-    """Boot code changes need a fresh image during startup/UI development."""
     return sorted(path for path in previous.keys() | current.keys()
-                  if path.startswith(('DH0/C/', 'DH0/S/'))
+                  if path.casefold() in BOOT_FILES
                   and previous.get(path) != current.get(path))
 
 

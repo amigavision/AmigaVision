@@ -1,5 +1,6 @@
 /* Add Games: requester wizard for user-owned Favorites. Requires AmigaOS 3.x. */
 options results
+trace off
 numeric digits 12
 signal on syntax
 signal on halt
@@ -12,28 +13,34 @@ if ~show('L', 'rexxsupport.library') then
   if ~addlib('rexxsupport.library', 0, -30, 0) then exit 20
 installed = ''
 if ~exists('Saves:') then call fail 'The Saves: drive is not available.'
-/* MakeDir is the lock: a second wizard must never remove another import. */
-lock = 'Saves:CustomGames/.adding'
-call ensure 'Saves:CustomGames'
-'MakeDir 'quote(lock)' >NIL:'
-if rc ~= 0 then call fail 'Another import is active. If it was interrupted, remove Saves:CustomGames/.adding and try again.'
-work = lock
-payload = work || '/game'
-call ensure payload
-call ensure 'Saves:Favorites'
-kind = choice('Select a game to add to Favorites.', 'WHDLoad LhA|Installed WHDLoad|Amiga binary|Cancel')
-if kind = 0 then signal cancelled
-select
-  when kind = 1 then source = pick('Select a WHDLoad LhA container', '', '', 'PATTERN "#?.lha"')
-  when kind = 2 then source = pick('Select the game slave (its drawer will be copied)', '', '', 'PATTERN "#?.slave"')
-  otherwise source = pick('Select an Amiga executable', '', '', '')
+/* ARexx releases the port on exit, even when cleanup is interrupted. */
+portname = 'AVS.ADDGAMES'
+if ~openport(portname) then do
+  if show('P', portname) then call fail 'Add Games is already open.'
+  call fail 'Cannot open the Add Games message port.'
 end
+source = pick('Select LhA, .slave or binary', 'SYS:', '', '')
 if source = '' then signal cancelled
 call safe source
 if ~exists(source) then call fail 'The selected file does not exist.'
+/* Never reuse or delete an earlier import's files, including legacy .adding. */
+call ensure 'Saves:CustomGames'
+do attempt = 1
+  staging = 'Saves:CustomGames/.adding-' || attempt
+  if ~exists(staging) then leave
+end
+'MakeDir 'quote(staging)' >NIL:'
+if rc ~= 0 then call fail 'Cannot create the import drawer. Check space and write protection on Saves:.'
+work = staging
+payload = work || '/game'
+call ensure payload
+/* Startup assigns WHDSaves: here when the Saves volume is present. */
+call ensure 'Saves:WHDSaves'
+favorites = 'Saves:WHDSaves/Favorites'
+call ensure favorites
 base = basename(source)
-if kind = 1 then do
-  if translate(right(base, 4)) ~= '.LHA' then call fail 'Select an LhA WHDLoad container (.lha).'
+if translate(right(base, 4)) = '.LHA' then do
+  kind = 'archive'
   'LhA x -q 'quote(source)' 'quote(payload || '/')' >NIL:'
   if rc ~= 0 then call fail 'The archive could not be extracted. Check the archive and free space on Saves:.'
   slaves = ''
@@ -41,7 +48,7 @@ if kind = 1 then do
   if slaves = '' then call fail 'No WHDLoad slave was found in the archive.'
   parse var slaves target '0a'x rest
   if rest ~= '' then do
-    target = pick('Several slaves found - select one from this import', payload, '', 'PATTERN "#?.slave"')
+    target = pick('Select a WHDLoad slave', payload, '', 'PATTERN "#?.slave"')
     if target = '' then signal cancelled
     call safe target
     if translate(left(target, length(payload) + 1)) ~= translate(payload || '/') then
@@ -50,16 +57,19 @@ if kind = 1 then do
   base = left(base, length(base) - 4)
 end
 else do
-  if kind = 2 then do
-    if ~isslave(source) then call fail 'This file is not a WHDLoad slave.'
-    base = left(base, max(1, length(base) - 6))
+  /* Slaves can also have a HUNK executable header. Test them first. */
+  if isslave(source) then do
+    kind = 'slave'
+    if translate(right(base, 6)) = '.SLAVE' then base = left(base, length(base) - 6)
     copydrawer = 1
   end
   else do
+    if translate(right(base, 6)) = '.SLAVE' then call fail 'This file is not a WHDLoad slave.'
     if ~open('probe', source, 'READ') then call fail 'Cannot read the selected executable.'
     header = readch('probe', 4)
     call close 'probe'
-    if header ~= '000003f3'x then call fail 'Select an Amiga HUNK executable, or select a WHDLoad slave instead.'
+    if header ~= '000003f3'x then call fail 'Choose a WHDLoad .lha, .slave or Amiga HUNK executable.'
+    kind = 'binary'
     copydrawer = choice('Does the game need other files from its drawer?', 'Copy whole drawer|Binary only|Cancel')
     if copydrawer = 0 then signal cancelled
     copydrawer = (copydrawer = 1)
@@ -79,11 +89,19 @@ else do
   end
   target = payload || '/' || basename(source)
 end
-if kind ~= 3 then
+if kind ~= 'binary' then
   if ~isslave(target) then call fail 'The selected file is not a WHDLoad slave.'
+/* Drop archive version and release tags, e.g. Game_v1.2_AGA_1234. */
+if kind = 'archive' then do
+  versionpos = pos('_V', translate(base))
+  if versionpos > 1 then do
+    if datatype(substr(base, versionpos + 2, 1), 'N') then base = left(base, versionpos - 1)
+  end
+end
+base = strip(left(space(translate(base, ' ', '_')), 30))
 /* A save requester supplies an editable name; only its basename is used. */
 do forever
-  selected = pick('Name this Favorite (File field, up to 30 characters)', 'Saves:Favorites', base, 'SAVEMODE POSITIVE "Next"')
+  selected = pick('Favorite name (30 chars)', favorites, base, 'SAVEMODE POSITIVE "Next"')
   if selected = '' then signal cancelled
   title = strip(basename(selected))
   call safe title
@@ -91,9 +109,9 @@ do forever
     call notice 'Use a name of 1 to 30 characters.'
     iterate
   end
-  entry = 'Saves:Favorites/' || title
+  entry = favorites || '/' || title
   collision = exists('Saves:CustomGames/' || title)
-  files = showdir('Saves:Favorites', 'F', '0a'x)
+  files = showdir(favorites, 'F', '0a'x)
   do while files ~= ''
     parse var files name '0a'x files
     upper = translate(name)
@@ -105,15 +123,18 @@ do forever
   call notice 'That name is already in use. Choose a different Favorite name.'
 end
 /* Smaller artwork is centered and padded; pixels and palette are preserved. */
-if ~ilbm('AVS:Favorites.iff', 0, 0, 8) then call fail 'Cannot read the active launcher thumbnail format.'
+artwork = ilbm('AVS:Favorites.iff', 0, 0, 8)
+if ~artwork then call notice 'Thumbnail format unavailable. Continuing without images.'
 width = imagewidth
 height = imageheight
 planes = imagedepth
 images = 0
-do i = 1 to 4
-  image = pick('Optional image ' || i || '/4: up to ' || width || 'x' || height || ' IFF (Cancel finishes)', '', '', 'PATTERN "#?.iff"')
+artdrawer = dirname(source)
+do i = 1 to 4 while artwork
+  image = pick('IFF ' || i || '/4 ' || width || 'x' || height || ' (optional)', artdrawer, '', 'PATTERN "#?.iff"')
   if image = '' then leave
   call safe image
+  artdrawer = dirname(image)
   stagedimage = work || '/.image-' || (images + 1)
   if ~ilbm(image, width, height, planes, stagedimage) then do
     if imagewriteerror then call fail 'Cannot save the padded image. Check free space on Saves:.'
@@ -127,14 +148,16 @@ do i = 1 to 4
     if rc ~= 0 then call fail 'Could not copy the image.'
   end
 end
-if choice('Add "' || title || '" to Favorites with ' || images || ' images?', 'Add game|Cancel') ~= 1 then signal cancelled
+summary = 'Add "' || title || '" to Favorites?'
+if images > 0 then summary = summary || ' Images: ' || images
+if choice(summary, 'Add game|Cancel') ~= 1 then signal cancelled
 /* Publish the .run last so partially imported entries are never launchable. */
 relative = substr(target, length(payload) + 2)
 installed = 'Saves:CustomGames/' || title
 target = installed || '/' || relative
 script = 'FailAt 21' || '0a'x || 'CD ' || quote(dirname(target)) || '0a'x
 script = script || 'IF WARN' || '0a'x || '  Quit 20' || '0a'x || 'ENDIF' || '0a'x
-if kind = 3 then script = script || quote(target) || '0a'x
+if kind = 'binary' then script = script || quote(target) || '0a'x
 else script = script || 'WHDLoad ' || quote(target) || ' PRELOAD' || '0a'x
 if ~open('launch', work || '/.launch', 'WRITE') then call fail 'Cannot write the launcher.'
 written = writech('launch', script)
@@ -182,7 +205,12 @@ pick: procedure expose capture work entry published installed
 
 choice: procedure expose capture work entry published installed
   parse arg message, gadgets
-  address command 'RequestChoice "Add Games" 'quote(message)' 'quote(gadgets)' >'quote(capture)
+  buttons = ''
+  do while gadgets ~= ''
+    parse var gadgets label '|' gadgets
+    buttons = buttons || ' ' || quote(label)
+  end
+  address command 'RequestChoice "Add Games" 'quote(message)buttons' >'quote(capture)
   if ~open('answer', capture, 'READ') then return 0
   answer = strip(readln('answer'))
   call close 'answer'
@@ -253,9 +281,10 @@ findslaves: procedure expose slaves capture work entry published installed
 isslave: procedure expose work entry published installed capture
   parse arg path
   if ~open('slave', path, 'READ') then return 0
-  header = readch('slave', 12)
+  header = readch('slave', 256)
   call close 'slave'
-  return substr(header, 5, 8) = 'WHDLOADS'
+  /* Match the bounded header search in build/avs_ecs.py. */
+  return pos('WHDLOADS', header) >= 5
 
 /* Walk bounded FORM chunks; reject truncated, HAM/EHB and unsupported ILBMs. */
 ilbm: procedure expose imagewidth imageheight imagedepth imagewriteerror work entry published installed capture

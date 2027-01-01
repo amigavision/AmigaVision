@@ -382,9 +382,10 @@ existing image when it has a matching successful-build manifest. Preparation
 still stages the desired complete filesystem on the Mac. The final clone hashes
 payload contents and compares protection flags and comments, ignoring timestamps.
 It copies only added/changed files and directories and removes deleted paths.
-Changes to `DH0:C` programs or `DH0:S` startup scripts force a fresh HDF,
-so experimental startup/dialog updates cannot reuse an old boot payload.
-Other payload changes retain the incremental path and existing build caches.
+Only the startup sequence and selected early launcher and display setup files
+listed in `BOOT_FILES` in `build/avs_image_update.py` trigger a fresh HDF by name.
+Other files in `DH0:C` and `DH0:S`, including `S:avs-add-games.rexx`, update
+incrementally when the image is otherwise eligible for reuse.
 If nothing changed, Amiberry is skipped entirely. Incremental preparation skips
 partition-size scans and reuses the existing boundaries. Capacity checks use the
 content manifest already collected for comparison; a full rebuild derives its
