@@ -12,7 +12,7 @@ This standalone package uses the Amiga (Minimig) core’s native CD32 support. T
 
 1. Update MiSTer Main and the Amiga core to versions with native CD32 MGL support.
 2. Copy the package contents to the root of your MiSTer installation. Merge the folders to keep your other cores and settings.
-3. Put your combined 1 MiB CD32 ROM in `games/Amiga/CD32.rom`. If you have two 512 KiB ROMs, use `CD32.rom` and `CD32_ext.rom` in that same folder. Check that “Start CD32 Game” is available in the Amiga core menu.
+3. Put your combined 1 MiB CD32 ROM in the `games/Amiga` folder and name it `CD32.rom`. If you have two 512 KiB ROMs, put both in that folder. Name the main ROM `CD32.rom` and the extended ROM `CD32_ext.rom`. Check that “Start CD32 Game” is available in the Amiga core menu.
 4. Put your CHDs in one `games/AmigaCD32` folder. Match the filenames at the end of this file, including spaces and years.
 
 ### Where to put your games
