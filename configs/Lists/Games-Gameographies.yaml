@@ -1417,6 +1417,17 @@
     - AlienBreed3D2AGA
     - WormsDCAGA12MB
     - WormsDC30AGA12MB
+  - Team [REDACTED]:
+    - ordering: "release"
+    - note: Amiga ports by Team [REDACTED]
+    - image: { op: "tx", txt: "[REDACTED]", size: 56 }
+    - Battlezone
+    - DonkeyKongJr
+    - Aleste3
+    - game-notwhdl--joust
+    - RainbowIslandsAGA
+    - SuperMarioBrosSMS-AGA
+    - WindjammersAGA
   - Thalion:
     - ordering: "release"
     - note: The premier Atari ST developer
