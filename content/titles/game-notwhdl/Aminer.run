@@ -1,0 +1,10 @@
+avs-cd N/Aminer
+IF EXISTS WHDSaves:Aminer
+  copy WHDSaves:Aminer/#?.dat "" QUIET
+ELSE
+  makedir WHDSaves:Aminer
+ENDIF
+stack >NIL: 65536
+Aminer >NIL:
+avs-cd N/Aminer
+copy #?.dat WHDSaves:Aminer QUIET

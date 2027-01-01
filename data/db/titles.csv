@@ -5663,7 +5663,8 @@ game-notwhdl--dodgyrocks;Dodgy Rocks;Dodgy Rocks;;;OCS;;0;;;;;;;;;;2020;;English
 game-notwhdl--santarocks;Santa Rocks;Santa Rocks;;;OCS;;0;;;;;;;;;;2021;;English;NIVRIG Games;NIVRIG Games;1 Player;;;;game-notwhdl/SantaRocks.lha;Game;Arcade;;;;
 game-notwhdl--turbosanta;Turbo Santa DX22;Turbo Santa DX22;;;OCS;;0;4;;;;;;;;;2022;;English;NIVRIG Games;NIVRIG Games;1 Player;;;;game-notwhdl/TurboSanta.lha;Game;Arcade;;;;
 game--amigayoomp--yoomp;Yoomp;Yoomp;;;OCS;;0;4;;;;;;;;;2024;;English;Zbigniew Ross;Zbigniew Ross;1 Player;DATA=data;v1.0;AmigaYoomp/Yoomp.slave;game/AmigaYoomp.lha;Game;Arcade;;;;
-game--aminer--aminermulti2;AMIner;AMIner;;;OCS;;0;4;;;;;;;;;2025;;English;Last Minute Creations;Last Minute Creations;2 Players;DATA=data;v1.0;Aminer/AMInerMULTI2.slave;game/Aminer.lha;Game;Strategy;;;;
+game-notwhdl--aminer;AMIner;AMIner;;;OCS;;0;4;;;;;;;;;2025;;English;Last Minute Creations;Last Minute Creations;2 Players;;;;game-notwhdl/Aminer.lha;Game;Strategy;;;;
+game--aminer--aminermulti2;AMIner;AMIner;1;game-notwhdl--aminer;OCS;;0;4;;;;;;;;;2025;;English;Last Minute Creations;Last Minute Creations;2 Players;DATA=data;v1.0;Aminer/AMInerMULTI2.slave;game/Aminer.lha;Game;Strategy;;;;
 game-notwhdl--shift;Shift;Shift;;;OCS;;0;4;;;;;;ESC to Exit;;;2024;;English;Haplo;Haplo;1 Player;;;;game-notwhdl/Shift.lha;Game;Puzzle;;;;
 game-notwhdl--revengeofthegrinch;Revenge of the Grinch: A Christmas Tale;Revenge of the Grinch;;;OCS;;0;4;;;;;;ESC to Exit;;;2024;;English;Electric Black Sheep;Electric Black Sheep;1 Player;;;;game-notwhdl/RevengeOfTheGrinch.lha;Game;Action;;;;
 game-notwhdl--bunnysboingballbounty;Bunny's Boing Ball Bounty;Bunny's Boing Ball Bounty;;;OCS;;0;5;;;;;;ESC to Exit;;;2024;;English;Rob Smith;Rob Smith;1 Player;;;;game-notwhdl/BunnysBoingBallBounty.lha;Game;Platform;;;;
