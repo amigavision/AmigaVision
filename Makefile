@@ -1,7 +1,7 @@
 -include .env
 export
 .DEFAULT_GOAL := default
-.PHONY: default help env env-rm update updates pull-archives import-notwhdl-demos initial-downloads index index-add-missing prune-missing-archives manifests missing-manifests verify-manifests prune-manifests prune-manifests-apply sync-manifests sync-manifests-apply promote-newer-archives missing-images fetch-images fetch-images-interactive convert-images sync-images listings sqlite csv screenshots invalidate-build-cache prepare-image-temp image image-amiberry clone-amiberry mini-image test-image test-dry pi cd32 distros make-distros mister mister-standalone emulators mini amiga amiga-ecs pistorm pistorm-ecs clean clean-temp clean-build
+.PHONY: default help env env-rm update updates pull-archives import-notwhdl-demos initial-downloads index index-add-missing prune-missing-archives manifests missing-manifests verify-manifests prune-manifests prune-manifests-apply sync-manifests sync-manifests-apply promote-newer-archives missing-images fetch-images fetch-images-interactive convert-images sync-images listings sqlite csv screenshots invalidate-build-cache prepare-image-temp image image-amiberry clone-amiberry mini-image test-image test-dry pi cd32 distros make-distros mister mister-standalone emulators mini amiga amiga-ecs pistorm pistorm-ecs clean clean-temp
 
 PYTHON ?= python3.11
 PIP_BUILD_CONSTRAINT ?= $(CURDIR)/build/pip-build-constraints.txt
@@ -566,24 +566,6 @@ clean-temp:
 	$(call print-start-time)
 	@echo "Removing main and ECS temp workspaces..."
 	@rm -rf "$(subst ",,${AVSTEMP})" "$(subst ",,$(ECS_TEMP))"
-
-clean-build:
-	$(call print-start-time)
-	@echo "Removing main and ECS temp workspaces, rotating current build cache, and clearing generated HDF outputs..."
-	@rm -rf "$(subst ",,${AVSTEMP})" "$(subst ",,$(ECS_TEMP))"
-	@cache_gen="$$(cat "${HOME}/Library/Caches/AmigaVision/build-cache-generation.txt" 2>/dev/null || echo current)"; \
-	cache_dir="${HOME}/Library/Caches/AmigaVision/build/$$cache_gen"; \
-	if [ -d "$$cache_dir" ]; then \
-		trash_dir="$$cache_dir.trash.$$(date +%Y%m%d%H%M%S)"; \
-		mv "$$cache_dir" "$$trash_dir"; \
-		mkdir -p "$$cache_dir"; \
-		nohup rm -rf "$$trash_dir" >/dev/null 2>&1 & \
-		echo "Rotated build cache to $$trash_dir for background deletion."; \
-	fi
-	@rm -rf "$(subst ",,${AVSDEST})/AmigaVision-Mini"
-	@rm -f "$(subst ",,${AVSDEST})/AmigaVision.hdf" \
-		"$(subst ",,${AVSDEST})/AmigaVision-Mini.hdf" \
-		"$(subst ",,${AVSDEST})/AmigaVision-Mini.uae"
 
 # Standalone PiStorm targets; both variants are also included in distros.
 pistorm-ecs: PISTORM_MODEL = pistorm

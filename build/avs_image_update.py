@@ -227,45 +227,6 @@ def signature_matches(path, recorded):
     return all(actual.get(k) == recorded.get(k) for k in ('size', 'mtime_ns'))
 
 
-def baseline_path(image):
-    return image_cache_directory(image) / 'baseline.hdf'
-
-
-def source_image(image, state):
-    if not state:
-        return None
-    baseline = baseline_path(image)
-    if signature_matches(baseline, state.get('baseline_signature')):
-        return baseline
-    if signature_matches(image, state.get('image_signature')):
-        return image
-    return None
-
-
-def try_clone(source, target):
-    """Only use a cheap filesystem clone for the persistent cached baseline."""
-    result = subprocess.run(['cp', '-c', str(source), str(target)],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return result.returncode == 0
-
-
-def cache_baseline(image, state):
-    baseline = baseline_path(image)
-    temporary = baseline.with_name('baseline.' + uuid.uuid4().hex + '.tmp')
-    before = image_signature(image)
-    state.pop('baseline_signature', None)
-    try:
-        if not try_clone(image, temporary):
-            return False
-        if image_signature(image) != before:
-            raise ValueError('Image changed while caching its clean baseline; retry the build')
-        os.replace(temporary, baseline)
-        state['baseline_signature'] = image_signature(baseline)
-        return True
-    finally:
-        temporary.unlink(missing_ok=True)
-
-
 def load_state(path):
     try:
         state = json.loads(Path(path).read_text())
@@ -293,10 +254,12 @@ def load_state(path):
 def reuse_reason(image, state, plan, force=False):
     if force:
         return 'full rebuild requested'
+    if not image.is_file():
+        return 'no existing image'
     if state is None:
-        return 'no successful-build manifest for the existing image' if image.is_file() else 'no existing image'
-    if source_image(image, state) is None:
-        return 'existing image changed and no clean cached baseline is available'
+        return 'no successful-build manifest for the existing image'
+    if not signature_matches(image, state.get('image_signature')):
+        return 'existing image changed'
     if state.get('profile') != plan['profile'] or state.get('filesystem_sha256') != plan['filesystem_sha256']:
         return 'image profile or PFS filesystem changed'
     if state.get('image_size_bytes', 0) != plan.get('image_size_bytes', 0):
@@ -404,7 +367,7 @@ def manifest_path(image):
 
 
 def migrate_legacy_manifest(image):
-    """Move adjacent bookkeeping into the cache without losing a valid baseline."""
+    """Move adjacent bookkeeping into the cache without losing a valid manifest."""
     legacy = Path(str(image) + '.manifest.json')
     target = manifest_path(image)
     if not legacy.is_file():
@@ -462,6 +425,11 @@ def run(workspace, emulator, force=False):
 
 
 def update_locked(workspace, image, plan, emulator, force):
+    # Release clones left by earlier builds while holding this output's lock.
+    directory = image_cache_directory(image)
+    (directory / 'baseline.hdf').unlink(missing_ok=True)
+    for partial in directory.glob('baseline.*.tmp'):
+        partial.unlink(missing_ok=True)
     migrate_legacy_manifest(image)
     state_path = manifest_path(image)
     state = load_state(state_path)
@@ -496,26 +464,8 @@ def update_locked(workspace, image, plan, emulator, force):
         except ValueError as error:
             reason = str(error)
             remove, selected = [], sorted(current)
-    # Adopt a matching output only if this build can actually reuse it.
-    if (reason is None and signature_matches(image, state.get('image_signature')) and
-            not signature_matches(baseline_path(image), state.get('baseline_signature'))):
-        if cache_baseline(image, state):
-            atomic_json(state_path, state)
     if reason is None and not remove and not selected:
-        if not signature_matches(image, state.get('image_signature')):
-            restored = image.with_name('.' + image.name + '.' + uuid.uuid4().hex + '.restoring')
-            try:
-                copy_file(source_image(image, state), restored)
-                if (image_signature(image) if image.exists() else None) != initial_signature:
-                    raise ValueError('Output image changed during restoration; refusing to replace it')
-                os.replace(restored, image)
-                state['image_signature'] = image_signature(image)
-                atomic_json(state_path, state)
-            finally:
-                restored.unlink(missing_ok=True)
-            print('Restored clean cached HDF; skipping Amiberry.', flush=True)
-        else:
-            print('HDF is already current; skipping Amiberry.', flush=True)
+        print('HDF is already current; skipping Amiberry.', flush=True)
         return 0
     full = reason is not None
     if full and plan.get('deferred_layout'):
@@ -533,16 +483,11 @@ def update_locked(workspace, image, plan, emulator, force):
             # Import util first: existing filesystem helpers have a circular import.
             import avs_util
             from avs_fs import build_pfs
-            # Layout is valid and we no longer need the old clone as a source.
-            baseline = baseline_path(image)
-            if baseline.is_file():
-                baseline.unlink()
-                print('Removed cached baseline before full rebuild.', flush=True)
             build_pfs(str(candidate), str(workspace), True, partitions=list(map(tuple, plan['partitions'])))
             allocated = plan['partitions']
             volumes = [v for v, _ in allocated if any(k.startswith(v + '/') for k in current)]
         else:
-            copy_file(source_image(image, state), candidate)
+            copy_file(image, candidate)
             stage_delta(workspace, selected)
             allocated = state['partitions']
             volumes = sorted({PurePosixPath(k).parts[0] for k in selected})
@@ -588,7 +533,6 @@ def update_locked(workspace, image, plan, emulator, force):
             'image_size_bytes': plan.get('image_size_bytes', 0),
             'entries': current,
         }
-        cache_baseline(image, published)
         atomic_json(state_path, published)
         print('Published HDF and successful-build manifest: ' + str(image), flush=True)
         return 0

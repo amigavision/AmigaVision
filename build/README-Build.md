@@ -395,31 +395,19 @@ The manifest and build lock live under
 `~/Library/Caches/AmigaVision/image-updates/<output-path-hash>/`, outside the
 per-generation build caches. The output directory contains only the image.
 Each output path has its own cache entry, even when image filenames match.
-Existing adjacent manifests and lock files migrate automatically, preserving a
-valid incremental baseline. Clearing this cache or moving the output image to a
-new path requires one full build to establish a new baseline.
+Existing adjacent manifests and lock files migrate automatically.
 
-On APFS, the cache also keeps a clean copy-on-write `baseline.hdf`. Booting or
-testing the public output does not invalidate this baseline: later builds apply
-changes to the clean cached image and replace the output after success. The public Output HDF may also be deleted; it is recreated from the cached
-baseline, with changes applied if needed. Runtime
-writes are deliberately excluded from generated builds. With no payload changes,
-a modified output is restored from the cached baseline without starting Amiberry.
-The baseline shares unchanged blocks without copying or hashing the entire image.
-Existing matching images are adopted automatically. If filesystem cloning is
-unavailable, the builder retains signature-based reuse and cannot reuse an
-externally modified image without a clean baseline. Metadata-only ctime changes
-no longer trigger rebuilds.
+The output HDF is the only source for incremental builds. Deleting it forces
+a full rebuild, as does changing its size or modification time (for example,
+by writing to it in an emulator). Metadata-only ctime changes are ignored.
+Moving the output to a new path or deleting its manifest also requires a full
+build. The updater removes any cached HDF left by older versions for this
+output on the next build.
 
 Updates use a disposable copy-on-write image on APFS, with a normal copy fallback.
 The public HDF is replaced only after the emulator confirms success and PFS has
 had time to flush writes. Failed or interrupted clones preserve the previous
 public image and manifest. A lock prevents concurrent clones to the same output.
-
-Once a full rebuild is confirmed and the partition layout is ready, the updater
-removes the old cached baseline before creating the new HDF. This also applies
-to forced rebuilds. If the build fails and the public HDF was deleted or
-modified, the next build will need to rebuild it from scratch.
 
 Main and ECS images are capped at **17,830,000,000 bytes (17.83 GB decimal)**,
 rounded down to whole cylinders. For PiStorm, use a 32 GB or larger SD card
@@ -474,7 +462,7 @@ The image cache also stores `scan-cache.json`. File hashes are reused only when
 device, inode, size, modification time, and change time all match. UAE sidecars
 are checked independently, so protection/comment changes are still detected.
 Every scan discovers additions and deletions. A missing or incompatible scan
-cache triggers content reads; it does not invalidate the clean HDF baseline or
+cache triggers content reads; it does not invalidate the output HDF or
 require a full disk clone. The first comparison populates this cache, and later
 warm comparisons report how many file hashes were reused.
 
