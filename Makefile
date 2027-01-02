@@ -102,7 +102,7 @@ help:
 		'Set up the Python environment used by the build tools.' \
 		'' \
 		'make update' \
-		'Pull archives from the configured source, promote newer manual-downloads archives into the canonical tree, re-index the content database, and run the preferred image sync pipeline.' \
+		'Pull and promote archives, ignore untracked AV-Content files over 100 MiB, re-index the database, and sync images.' \
 		'' \
 		'make image' \
 		'Create or incrementally update AmigaVision.hdf using Amiberry. Use IMAGE_CLONE_ARGS=--full to force a complete rebuild.' \
@@ -229,6 +229,7 @@ update:
 	@pipenv run python build/pull_archives.py --dest "$(SOURCE)"
 	@pipenv run python build/import_notwhdl_demos.py --source-root "$(SOURCE)" --apply
 	@pipenv run python build/promote_newer_archives.py --apply "$(SOURCE)"
+	@pipenv run python build/ignore_large_content.py
 	@pipenv run build/avs_index.py -v --ingest
 	@pipenv run python build/sync_missing_images.py --include-missing-highres --fetch-lemon-interactive --apply
 	@pipenv run python build/promote_newer_archives.py --report-pending "$(SOURCE)"
