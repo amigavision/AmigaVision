@@ -8,7 +8,7 @@ import re
 import shutil
 import stat
 
-from avs_artwork import is_nsfw, nsfw_artwork_plan, select_title_artwork, validate_hires_backgrounds
+from avs_artwork import static_hires_artwork, is_nsfw, nsfw_artwork_plan, select_title_artwork, validate_hires_backgrounds
 
 SUFFIXES = ['.iff', '-QR.iff'] + [f'-{i}.iff' for i in range(1, 10)]
 
@@ -41,9 +41,7 @@ def file_plan(medium, collection, single_image=False):
                 continue
             if (source.suffix == '.iff' and key not in title_images
                     and not name.startswith('skin-') and not source.stem.lower().endswith('-qr')):
-                source = artwork / key
-                if not source.is_file():
-                    raise FileNotFoundError(f'Missing static hi-res artwork: {source}')
+                source = static_hires_artwork(key)
             plan[key] = source
     # Category artwork may exist only in the hi-res tree. Discover it from
     # menu directories rather than requiring a dummy med-res image.

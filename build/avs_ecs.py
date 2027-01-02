@@ -238,6 +238,9 @@ def install_launcher(avs_path, collection, image_root='data/img_ecs', launcher_r
     static = Path(image_root)
     def copy(relative, destination, launcher=False):
         source = (Path(launcher_root) if launcher else static)/relative
+        if not launcher and not source.is_file():
+            from render_hires_years import ensure_year_card
+            ensure_year_card(relative, ecs_root=static)
         if not source.is_file():
             raise FileNotFoundError(f'Missing ECS artwork {source}; run make ecs-artwork')
         destination.parent.mkdir(parents=True, exist_ok=True)

@@ -12,8 +12,9 @@ from pathlib import Path
 from sqlite3 import Connection
 from time import perf_counter
 
-from avs_artwork import is_nsfw, install_nsfw_thumbnail, validate_hires_artwork, nsfw_artwork_plan, select_title_artwork
+from avs_artwork import static_hires_artwork, is_nsfw, install_nsfw_thumbnail, validate_hires_artwork, nsfw_artwork_plan, select_title_artwork
 from avs_migration import rename_reference
+from render_hires_years import ensure_year_card
 
 import avs_compositor as compositor
 import avs_paths as paths
@@ -950,11 +951,13 @@ def make_autoentries(c: EntryCollection, path: str, games=False, demos=False):
     ne_path = util.path(path, "{}.avs".format(strings["dirs"]["allgames_nonenglish"]))
     created_images = set()
 
-    def ensure_image(path, options):
-        if path in created_images:
+    def ensure_image(filename, options):
+        if filename in created_images:
             return
-        created_images.add(path)
-        make_image(path, options)
+        created_images.add(filename)
+        if options.get("op") == "tx":
+            ensure_year_card(Path(filename).relative_to(path))
+        make_image(filename, options)
 
     for entry in sorted(c.ids(), key=operator.itemgetter("title_short")):
         if entry.get("unavailable", False):
@@ -1118,12 +1121,7 @@ def make_hires_artwork(avs_path, hires_path, collection):
             continue
         if str(relpath) in title_images or source.name.startswith("skin-") or source.stem.lower().endswith(("-qr", "-qr2")):
             continue
-        override = Path(util.path("data", "img_highres")) / relpath
-        if not override.is_file():
-            raise FileNotFoundError(
-                f"Missing static hi-res artwork: {override}. "
-                "Add the pre-rendered 404x280 AGA IFF using at most 240 colors before building."
-            )
+        override = static_hires_artwork(relpath)
         destination = Path(hires_path) / relpath
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(override, destination)

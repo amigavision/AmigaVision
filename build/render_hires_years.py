@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Render existing By Year cards at native AGA thumbnail resolution, with RLE."""
+"""Render By Year cards at native AGA thumbnail resolution, with RLE."""
 from pathlib import Path
 from io import BytesIO
 import os
+import re
 import copy
 from PIL import Image
 import avs_compositor as compositor
@@ -41,6 +42,22 @@ def render_text_card(operations):
 
 def render_year(label):
     return render_text_card({'op':'tx','txt':label,'size':112})
+
+
+def ensure_year_card(relative, ecs_root=None):
+    """Render a missing year card. Return False for unrelated artwork."""
+    master = Path('data/img_highres') / relative
+    if master.parent not in DIRECTORIES or not re.fullmatch(r'(?:[0-9]{4}|Unknown)\.iff', master.name):
+        return False
+    if not master.is_file():
+        label = '19XX' if master.stem == 'Unknown' else master.stem
+        data = render_year(label)
+        master.parent.mkdir(parents=True, exist_ok=True)
+        master.write_bytes(data)
+    if ecs_root is not None and not (ecs_root / relative).is_file():
+        from ecs_artwork import convert
+        convert((master, ecs_root / relative, False))
+    return True
 
 
 def main():

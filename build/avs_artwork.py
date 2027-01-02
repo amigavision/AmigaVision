@@ -21,6 +21,16 @@ def validate_hires_backgrounds(root):
                              "thumbnail palettes can recolor it")
 
 
+def static_hires_artwork(relative):
+    """Resolve navigation artwork, including years from cached med-res menus."""
+    source = Path('data/img_highres') / relative
+    if not source.is_file():
+        from render_hires_years import ensure_year_card
+        if not ensure_year_card(relative):
+            raise FileNotFoundError(f'Missing static hi-res artwork: {source}')
+    return source
+
+
 def select_title_artwork(images, limit=DEFAULT_SCREENSHOT_LIMIT):
     """Keep the first N existing screenshot slots; retain base, box, title and QR art.
 
