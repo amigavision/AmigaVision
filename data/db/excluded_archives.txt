@@ -5,6 +5,7 @@ SimonSorcerer2*.lha
 
 # Redundant variants explicitly declined for inclusion.
 Gods_v*_AGA_50fps*_NoMusic.lha
+Speedball2_v1.0_AGA_50fps_v0.13.lha
 SnowBrosArcadeMod*.lha
 SecretWeaponsOfTheLuftwaffe*.lha
 
@@ -26,6 +27,7 @@ Elvira*dlfrsilver*.lha
 
 # Redundant AGA/RTG variants.
 AnotherWorld_v1.1_AGA_RTG.lha
+AnotherWorld_v1.2_AGA_RTG.lha
 Flashback_v1.0_AGA_RTG.lha
 
 # Redundant staged AGA variants.
