@@ -4,6 +4,7 @@ DayOfTheTentacle*.lha
 SimonSorcerer2*.lha
 
 # Redundant variants explicitly declined for inclusion.
+Gods_v*_AGA_50fps*_NoMusic.lha
 SnowBrosArcadeMod*.lha
 SecretWeaponsOfTheLuftwaffe*.lha
 

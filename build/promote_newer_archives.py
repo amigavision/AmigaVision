@@ -24,6 +24,7 @@ MONTHS = {name.lower(): index for index, name in enumerate((
     "July", "August", "September", "October", "November", "December"
 ), start=1)}
 DATE_SUFFIX_RE = re.compile(r"^(" + "|".join(MONTHS) + r")(\d{4})$", re.IGNORECASE)
+FPS_REVISION_RE = re.compile(r"(?<=_50fps)_v(\d+(?:\.\d+)*)(?=_|$)", re.IGNORECASE)
 NONWHDL_TOP_LEVELS = {"game-notwhdl", "demo-notwhdl", "mags-notwhdl"}
 CANONICAL_TOP_LEVEL_MAP = {
     "game": "game",
@@ -73,7 +74,8 @@ def version_key(version):
 
 
 def variant_suffix(suffix):
-    # Disk IDs and release dates are revisions, not chipset/language/CPU variants.
+    # Keep the 50fps edition and any following qualifiers (e.g. NoMusic).
+    suffix = FPS_REVISION_RE.sub("", suffix, count=1)
     return tuple(token.lower() for token in suffix.strip("_").split("_") if token
                  and not re.fullmatch(r"\d{4}(?:&\d{4})*", token)
                  and not DATE_SUFFIX_RE.fullmatch(token))
@@ -86,7 +88,9 @@ def suffixes_compatible(current_suffix, candidate_suffix):
 def archive_revision_key(parsed):
     dates = [DATE_SUFFIX_RE.fullmatch(token) for token in parsed["suffix"].split("_")]
     date = max(((int(m[2]), MONTHS[m[1].lower()]) for m in dates if m), default=(0, 0))
-    return version_key(parsed["version"]), date
+    revision = FPS_REVISION_RE.search(parsed["suffix"])
+    # An unnumbered 50fps release precedes even the first v0.x patch.
+    return version_key(parsed["version"]), version_key(revision[1]) if revision else (), date
 
 
 def normalized_title(value):
