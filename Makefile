@@ -1,7 +1,7 @@
 -include .env
 export
 .DEFAULT_GOAL := default
-.PHONY: default help env env-rm update updates pull-archives import-notwhdl-demos initial-downloads index index-add-missing prune-missing-archives manifests missing-manifests verify-manifests prune-manifests prune-manifests-apply sync-manifests sync-manifests-apply promote-newer-archives missing-images fetch-images fetch-images-interactive convert-images sync-images listings sqlite csv screenshots invalidate-build-cache prepare-image-temp image image-amiberry clone-amiberry mini-image test-image test-dry pi cd32 distros make-distros mister mister-standalone emulators mini amiga amiga-ecs pistorm pistorm-ecs clean clean-temp
+.PHONY: default help env env-rm update updates pull-archives import-notwhdl-demos initial-downloads index index-add-missing prune-missing-archives manifests missing-manifests verify-manifests prune-manifests prune-manifests-apply sync-manifests sync-manifests-apply promote-newer-archives missing-images fetch-images fetch-images-interactive convert-images sync-images listings sqlite csv screenshots invalidate-build-cache prepare-image-temp image clone-amiberry mini-image test-image test-dry pi cd32 distros make-distros mister mister-standalone emulators mini amiga amiga-ecs pistorm pistorm-ecs clean clean-temp
 
 PYTHON ?= python3.11
 PIP_BUILD_CONSTRAINT ?= $(CURDIR)/build/pip-build-constraints.txt
@@ -64,31 +64,28 @@ define print-start-time
 	@printf 'Start time: %s\n' "$$(date '+%Y-%m-%d %H:%M:%S')"
 endef
 
-# Amiberry is the image cloner; *-amiberry targets are explicit aliases.
+# Amiberry is the image cloner.
 
 default: help
 
 # Optional source override; the native AV-Base checkout is the default.
 IMAGE_UPDATE_ARGS ?= --incremental
 IMAGE_CLONE_ARGS ?=
+IMAGE_SPACE_ARGS = $(if $(filter --full,$(IMAGE_CLONE_ARGS)),--force-full)
 BASE_IMAGE_ARGS ?=
 AGA_CONFIG_ARGS = -c configs/AmigaVision.yaml
 ECS_CONFIG_ARGS = -c configs/AmigaVision-ECS.yaml --chipset-profile ecs
 STOCK_CONTENT_ARGS = --all-games --all-demoscene -d ${AVSCONTENT}/extra_dirs/Music::DH1:Music
-IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) $(AGA_CONFIG_ARGS) $(STOCK_CONTENT_ARGS) -o "$(subst ",,${AVSDEST})" --temp-dir "$(subst ",,${AVSTEMP})"
-MINI_IMAGE_PREP_CMD = pipenv run build/avs_imager.py --image-size-bytes 0 --boot-extra-bytes 0 $(MINI_IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/AmigaVision-Mini.yaml --auto-lists --single-image-hires -d "$(subst ",,${AVSCONTENT})/extra_dirs/LessMusic/Jan Reinert Karlsen (Interphace) - To the Beach.mod::DH1:Music/Jan Reinert Karlsen (Interphace) - To the Beach.mod" -o "$(subst ",,${AVSDEST})" --temp-dir "$(MINI_TEMP)"
-TEST_IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/Test.yaml --auto-lists -o "$(subst ",,${AVSDEST})"
-TEST_DRY_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/Test.yaml --only-avs-tree --auto-lists -o "$(subst ",,${AVSDEST})"
-ECS_IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(ECS_IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) $(ECS_CONFIG_ARGS) --temp-dir "$(ECS_TEMP)" $(STOCK_CONTENT_ARGS) -o "$(subst ",,${AVSDEST})"
+IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_SPACE_ARGS) $(IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) $(AGA_CONFIG_ARGS) $(STOCK_CONTENT_ARGS) -o "$(subst ",,${AVSDEST})" --temp-dir "$(subst ",,${AVSTEMP})"
+MINI_IMAGE_PREP_CMD = pipenv run build/avs_imager.py --image-size-bytes 0 --boot-extra-bytes 0 $(IMAGE_SPACE_ARGS) $(MINI_IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/AmigaVision-Mini.yaml --auto-lists --single-image-hires -d "$(subst ",,${AVSCONTENT})/extra_dirs/LessMusic/Jan Reinert Karlsen (Interphace) - To the Beach.mod::DH1:Music/Jan Reinert Karlsen (Interphace) - To the Beach.mod" -o "$(subst ",,${AVSDEST})" --temp-dir "$(MINI_TEMP)"
+TEST_IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_SPACE_ARGS) $(IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/Test.yaml --auto-lists -o "$(subst ",,${AVSDEST})"
+TEST_DRY_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_SPACE_ARGS) $(IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) -c configs/Test.yaml --only-avs-tree --auto-lists -o "$(subst ",,${AVSDEST})"
+ECS_IMAGE_PREP_CMD = pipenv run build/avs_imager.py $(IMAGE_SPACE_ARGS) $(ECS_IMAGE_UPDATE_ARGS) $(BASE_IMAGE_ARGS) $(ECS_CONFIG_ARGS) --temp-dir "$(ECS_TEMP)" $(STOCK_CONTENT_ARGS) -o "$(subst ",,${AVSDEST})"
 MAKE_MANIFESTS_CMD = pipenv run build/avs_index.py --make-manifests --only-missing
 MAKE_LISTINGS_CMD = $(PYTHON) build/generate_listings.py "$(subst ",,${AVSTEMP})/DH1/AVS-MedRes" "$(subst ",,${DISTRO_LISTINGS_DIR})"
 define FINALIZE_MAIN_IMAGE
 test -f "$(subst ",,${AMIGAVISION_HDF})"
 @$(MAKE_LISTINGS_CMD)
-endef
-define CLEAN_MAIN_WORKSPACE
-@echo "Removing completed main temp workspace..."
-@rm -rf "$(subst ",,${AVSTEMP})"
 endef
 
 help:
@@ -415,9 +412,6 @@ ifdef portable-aga-goal
 	@$(portable-package) --workspace "$(subst ",,${AVSTEMP})" --variant AGA \
 		--stage-id $(portable-id) --stock "$(subst ",,${AMIGAVISION_HDF})"
 endif
-ifneq ($(if $(portable-aga-goal),$(PORTABLE_KEEP_WORKSPACE)),1)
-	@$(CLEAN_MAIN_WORKSPACE)
-endif
 	@printf '\a'
 
 .PHONY: ecs-artwork image-ecs ecs-dry
@@ -484,15 +478,6 @@ clone-amiberry:
 	else \
 		printf 'Amiberry clone time: %dm%02ds\n' "$$((elapsed / 60))" "$$((elapsed % 60))"; \
 	fi
-	@printf '\a'
-
-image-amiberry:
-	$(call print-start-time)
-	@$(MAKE_MANIFESTS_CMD)
-	@$(IMAGE_PREP_CMD)
-	@$(MAKE) clone-amiberry
-	@$(FINALIZE_MAIN_IMAGE)
-	@$(CLEAN_MAIN_WORKSPACE)
 	@printf '\a'
 
 mini-image:

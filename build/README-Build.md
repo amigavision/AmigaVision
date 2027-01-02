@@ -397,12 +397,33 @@ per-generation build caches. The output directory contains only the image.
 Each output path has its own cache entry, even when image filenames match.
 Existing adjacent manifests and lock files migrate automatically.
 
-The output HDF is the only source for incremental builds. Deleting it forces
-a full rebuild, as does changing its size or modification time (for example,
-by writing to it in an emulator). Metadata-only ctime changes are ignored.
-Moving the output to a new path or deleting its manifest also requires a full
-build. The updater removes any cached HDF left by older versions for this
-output on the next build.
+Before staging, the imager checks free space for the expected build type.
+A full build budgets the configured image size, while an incremental macOS
+build assumes a copy-on-write clone. Both allow 512 MiB for working files
+and 1 GiB for warm staging. A cold stock build budgets 18 GiB for staging
+and caches, bringing the full estimate to 35.11 GiB on a shared volume.
+These are estimates. For a fixed-size full build with warm caches, a shortfall confined
+to the staging allowance produces a warning. The image and working reserve
+must still fit. The check uses filesystem free space, which may be lower than
+Finder’s available space. The updater checks again before cloning using the actual partition
+layout or changed file sizes. Uncapped builds get their image size check
+once the layout is known. A failed check reports the shortfall and leaves
+the existing HDF in place.
+
+On macOS, a failed space check also looks for local Time Machine snapshots
+on the affected volume group. If it finds any, it prints an optional command
+to delete the oldest one. This removes local restore points with the same
+timestamp on all mounted disks. The build never deletes snapshots itself.
+
+On APFS, the updater keeps a clean copy-on-write clone named `baseline.hdf`
+beside the cached manifest. If the output was deleted or modified, the next
+build uses the clean baseline and replaces the output, discarding local edits.
+If the payload is unchanged, restoration skips Amiberry. Without a valid
+baseline, incremental builds require a matching output. Moving to a new
+output path or losing the manifest requires a full build.
+
+`make image` retains the main staging workspace for
+reuse. Run `make clean-temp` to clear staging without deleting the baseline.
 
 Updates use a disposable copy-on-write image on APFS, with a normal copy fallback.
 The public HDF is replaced only after the emulator confirms success and PFS has

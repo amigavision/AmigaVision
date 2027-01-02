@@ -90,7 +90,7 @@ def check_stage(root, variant, stage_id, stock):
     stage = state.get('completed_stage', {})
     config, profile = ('AmigaVision-ECS', 'ecs') if variant == 'ECS' else ('AmigaVision', 'any')
     if (not stage_id or stage.get('id') != stage_id or stage.get('config') != config
-            or stage.get('profile') != profile or not state.get('archive_tree_cache_key')):
+            or stage.get('profile') != profile or not state.get('archive_fingerprint')):
         raise ValueError(f'Incomplete, stale or wrong-edition {variant} preparation: {root}')
     if stock is None:
         if stage.get('mode') != 'prepare':
@@ -337,7 +337,7 @@ def package(args, job, receipt, state, candidate):
     provenance = {
         **receipt, 'version': args.version, 'stage': state['completed_stage'],
         'base': state['base_hdf'], 'base_fingerprint': state['base_hdf_cache_dir'],
-        'archives': state['archive_tree_cache_key'],
+        'archives': state['archive_fingerprint'],
         'volume': volume, 'rdb': rdb, 'filesystem_sha256': digest(REPO / 'data/pfs3/pfs3.bin'),
         'launchers': {profile: {name: digest(root / 'DH1' / profile / name)
                                 for name in ('AVS', 'AVSMenu', 'AVSHelper', '.search/index')}

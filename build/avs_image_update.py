@@ -13,12 +13,13 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import sys
 import stat as stat_module
 from time import perf_counter
 import subprocess
 import uuid
 from av_base_tree import ignored_name
-from avs_partition_layout import minimum_cylinders, partition_layout
+from avs_partition_layout import CYLINDER_BYTES, minimum_cylinders, partition_layout
 
 SCHEMA = 1
 PLAN_NAME = 'image-update-plan.json'
@@ -227,6 +228,46 @@ def signature_matches(path, recorded):
     return all(actual.get(k) == recorded.get(k) for k in ('size', 'mtime_ns'))
 
 
+def baseline_path(image):
+    return image_cache_directory(image) / 'baseline.hdf'
+
+
+def source_image(image, state):
+    if not state:
+        return None
+    baseline = baseline_path(image)
+    if signature_matches(baseline, state.get('baseline_signature')):
+        return baseline
+    if signature_matches(image, state.get('image_signature')):
+        return image
+    return None
+
+
+def try_clone(source, target):
+    """Never allocate a full copy for the optional baseline."""
+    if sys.platform != 'darwin':
+        return False
+    import ctypes
+    return ctypes.CDLL(None).clonefile(os.fsencode(source), os.fsencode(target), 0) == 0
+
+
+def cache_baseline(image, state):
+    baseline = baseline_path(image)
+    temporary = baseline.with_name('baseline.' + uuid.uuid4().hex + '.tmp')
+    before = image_signature(image)
+    state.pop('baseline_signature', None)
+    try:
+        if not try_clone(image, temporary):
+            return False
+        if image_signature(image) != before:
+            raise ValueError('Image changed while caching its clean baseline; retry the build')
+        os.replace(temporary, baseline)
+        state['baseline_signature'] = image_signature(baseline)
+        return True
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def load_state(path):
     try:
         state = json.loads(Path(path).read_text())
@@ -251,19 +292,26 @@ def load_state(path):
         return None
 
 
-def reuse_reason(image, state, plan, force=False):
+def image_reuse_reason(image, state, plan, force=False):
     if force:
         return 'full rebuild requested'
-    if not image.is_file():
-        return 'no existing image'
-    if state is None:
-        return 'no successful-build manifest for the existing image'
-    if not signature_matches(image, state.get('image_signature')):
-        return 'existing image changed'
+    if source_image(image, state) is None:
+        if not image.is_file():
+            return 'no existing image'
+        if state is None:
+            return 'no successful-build manifest for the existing image'
+        return 'existing image changed and no clean cached baseline is available'
     if state.get('profile') != plan['profile'] or state.get('filesystem_sha256') != plan['filesystem_sha256']:
         return 'image profile or PFS filesystem changed'
     if state.get('image_size_bytes', 0) != plan.get('image_size_bytes', 0):
         return 'whole-image size limit changed'
+    return None
+
+
+def reuse_reason(image, state, plan, force=False):
+    reason = image_reuse_reason(image, state, plan, force)
+    if reason:
+        return reason
     old = dict(state['partitions'])
     new = dict(plan['minimum_partitions'])
     if old.keys() != new.keys() or any(new[k] > old[k] for k in new):
@@ -294,11 +342,127 @@ def boot_changes(previous, current):
                   and previous.get(path) != current.get(path))
 
 
+GIB = 1024**3
+
+
+def snapshot_hint(directory):
+    """Look up local restore points only after a failed space check."""
+    if sys.platform != 'darwin':
+        return ''
+    try:
+        result = subprocess.run(
+            ['/usr/bin/tmutil', 'listlocalsnapshots', os.path.abspath(directory)],
+            capture_output=True, text=True, errors='replace', check=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return ''
+    dates = sorted(set(re.findall(
+        r'^com\.apple\.TimeMachine\.([0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6})\.local$',
+        result.stdout, re.MULTILINE)))
+    if not dates:
+        return ''
+    return (f'\nLocal Time Machine snapshots found ({len(dates)}). They may retain deleted files.'
+            '\nOptional: remove the oldest local restore point, then recheck free space.'
+            '\nThis removes local snapshots with that timestamp on all mounted disks.'
+            f'\n  sudo tmutil deletelocalsnapshots {dates[0]}')
+
+
+def check_space(directory, needed, operation, *, advisory=0):
+    free = shutil.disk_usage(directory).free
+    if needed - advisory <= free < needed:
+        print(f'Warning: tight disk space for {operation} in {directory}. '
+              f'Free now: {free/GIB:.2f} GiB. Estimate including staging: {needed/GIB:.2f} GiB. '
+              'Checking again before image creation.', flush=True)
+        return False
+    if free < needed:
+        raise OSError(f'Insufficient disk space for {operation} in {directory}: '
+                      f'need {needed/GIB:.2f} GiB, free now {free/GIB:.2f} GiB. '
+                      f'Free at least {math.ceil((needed-free)*100/GIB)/100:.2f} GiB and retry.'
+                      + snapshot_hint(directory))
+    return True
+
+
+def full_image_space(image, partitions, *, replace=False):
+    size = (2 + sum(cylinders for _, cylinders in partitions)) * CYLINDER_BYTES
+    check_space(image.parent, full_budget(image, size, replace), 'full HDF build')
+
+
+def full_budget(image, size, replace):
+    # Only the nontransactional builder removes its old output before writing.
+    if replace and image.is_file() and image.stat().st_nlink == 1:
+        size = max(0, size - image.stat().st_blocks * 512)
+    return size + GIB // 2
+
+
+def changed_boot_source(entries, layers):
+    """Check known layer overrides without staging or walking the base tree."""
+    seen = set()
+    for layer in reversed(layers):
+        for drawer in ('C', 'S'):
+            root = layer / 'DH0' / drawer
+            if not root.is_dir():
+                continue
+            for source in root.iterdir():
+                rel = source.relative_to(layer).as_posix()
+                if rel.casefold() not in BOOT_FILES or rel in seen or not source.is_file():
+                    continue
+                seen.add(rel)
+                previous = entries.get(rel, {})
+                if previous.get('sha256') != digest(source):
+                    return rel
+                if Path(str(source) + '.uaem').is_file() and previous.get('metadata') != metadata(source):
+                    return rel
+    return None
+
+
+def preflight_space(image, profile, size, incremental, workspace, *, cold=False, force=False, layers=()):
+    """Estimate peak space before database setup, extraction and menu generation."""
+    reason = 'full build requested'
+    if incremental:
+        state = None
+        if not force:
+            state = load_state(manifest_path(image))
+            if state is None:
+                state = load_state(str(image) + '.manifest.json')
+        plan = dict(profile=profile, image_size_bytes=size,
+                    filesystem_sha256=digest('data/pfs3/pfs3.bin'))
+        reason = image_reuse_reason(image, state, plan, force)
+        if not reason and layers:
+            changed = changed_boot_source(state['entries'], layers)
+            if changed:
+                reason = 'boot file changed: ' + changed
+    if reason:
+        # Uncapped builds get an exact size check once their layout is known.
+        output = full_budget(image, size, not incremental)
+        mode = f'full build ({reason})'
+    else:
+        output = GIB // 2 if sys.platform == 'darwin' else source_image(image, state).stat().st_size + GIB // 2
+        mode = 'incremental build'
+    # Cold stock payload is ~14 GiB including launcher assets and music.
+    # Allow for small-file allocation, cache metadata and the scan index.
+    staging = (18 if cold else 1) * GIB
+    root = Path(workspace).resolve()
+    while not root.exists():
+        root = root.parent
+    advisory = 0
+    if root.stat().st_dev == image.parent.stat().st_dev:
+        output += staging
+        # A warm stage can share blocks with cached files. Keep the whole
+        # image and 512 MiB reserve mandatory, then recheck after staging.
+        if reason and size and not cold:
+            advisory = staging
+    else:
+        check_space(root, staging, 'staging')
+    if check_space(image.parent, output, mode, advisory=advisory):
+        print(f' > Disk space OK for {mode} (estimated {output/GIB:.2f} GiB on output volume)', flush=True)
+
+
 def copy_file(source, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     r = subprocess.run(['cp', '-c', str(source), str(target)],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if r.returncode:
+        if target.suffix in {'.building', '.restoring'}:
+            check_space(target.parent, source.stat().st_size + GIB // 2, 'HDF copy without cloning')
         shutil.copy2(source, target)
 
 
@@ -425,9 +589,8 @@ def run(workspace, emulator, force=False):
 
 
 def update_locked(workspace, image, plan, emulator, force):
-    # Release clones left by earlier builds while holding this output's lock.
+    # Release unfinished clones while holding this output's lock.
     directory = image_cache_directory(image)
-    (directory / 'baseline.hdf').unlink(missing_ok=True)
     for partial in directory.glob('baseline.*.tmp'):
         partial.unlink(missing_ok=True)
     migrate_legacy_manifest(image)
@@ -464,13 +627,37 @@ def update_locked(workspace, image, plan, emulator, force):
         except ValueError as error:
             reason = str(error)
             remove, selected = [], sorted(current)
+    # Adopt a matching output only if this build can actually reuse it.
+    if (reason is None and signature_matches(image, state.get('image_signature')) and
+            not signature_matches(baseline_path(image), state.get('baseline_signature'))):
+        if cache_baseline(image, state):
+            atomic_json(state_path, state)
     if reason is None and not remove and not selected:
-        print('HDF is already current; skipping Amiberry.', flush=True)
+        if not signature_matches(image, state.get('image_signature')):
+            restored = image.with_name('.' + image.name + '.' + uuid.uuid4().hex + '.restoring')
+            try:
+                copy_file(source_image(image, state), restored)
+                if (image_signature(image) if image.exists() else None) != initial_signature:
+                    raise ValueError('Output image changed during restoration; refusing to replace it')
+                os.replace(restored, image)
+                state['image_signature'] = image_signature(image)
+                atomic_json(state_path, state)
+            finally:
+                restored.unlink(missing_ok=True)
+            print('Restored clean cached HDF; skipping Amiberry.', flush=True)
+        else:
+            print('HDF is already current; skipping Amiberry.', flush=True)
         return 0
     full = reason is not None
     if full and plan.get('deferred_layout'):
         plan['partitions'] = layout_from_entries(
             current, plan['partitions'], plan.get('image_size_bytes', 0), plan.get('boot_extra_bytes', 0))
+    if full:
+        baseline_path(image).unlink(missing_ok=True)
+        full_image_space(image, plan['partitions'])
+    else:
+        delta = sum(current[k].get('size', 0) for k in selected)
+        check_space(image.parent, delta + GIB // 2, 'incremental HDF update')
     print(('Full rebuild: ' + reason) if full else
           f'Incremental clone: {len(selected)} added/changed entries; {len(remove)} replaced/deleted paths.', flush=True)
     token = uuid.uuid4().hex
@@ -487,7 +674,7 @@ def update_locked(workspace, image, plan, emulator, force):
             allocated = plan['partitions']
             volumes = [v for v, _ in allocated if any(k.startswith(v + '/') for k in current)]
         else:
-            copy_file(image, candidate)
+            copy_file(source_image(image, state), candidate)
             stage_delta(workspace, selected)
             allocated = state['partitions']
             volumes = sorted({PurePosixPath(k).parts[0] for k in selected})
@@ -533,6 +720,7 @@ def update_locked(workspace, image, plan, emulator, force):
             'image_size_bytes': plan.get('image_size_bytes', 0),
             'entries': current,
         }
+        cache_baseline(image, published)
         atomic_json(state_path, published)
         print('Published HDF and successful-build manifest: ' + str(image), flush=True)
         return 0

@@ -51,7 +51,7 @@ from avs_runtime_assets import is_runtime_binary, menu_input_inventory, sync_lau
 from av_base_tree import directory_fingerprint, stage_directory, remove_host_files
 from avs_migration import migrate_staged_base
 from avs_partition_layout import DEFAULT_IMAGE_SIZE_BYTES
-from avs_image_update import prepare_plan, PLAN_NAME, format_duration, make_script
+from avs_image_update import preflight_space, full_image_space, prepare_plan, PLAN_NAME, format_duration, make_script
 import ast
 import hashlib
 import json
@@ -373,7 +373,7 @@ AVS_TREE_BEHAVIOR_FINGERPRINT = hash_payload([
     fingerprint_python_defs("build/avs_compositor.py", ["compose", "out_iff"]),
 ])
 
-ARCHIVE_TREE_BEHAVIOR_FINGERPRINT = hash_payload([
+ARCHIVE_BEHAVIOR_FINGERPRINT = hash_payload([
     fingerprint_python_defs("build/avs_imager.py", ["get_archive_extract_cache_dir", "get_unique_archive_entries", "extract_entry", "extract_entries"]),
     fingerprint_python_defs("build/avs_query.py", ["get_archive_path", "get_amiga_whd_dir", "entry_is_notwhdl"]),
 ])
@@ -619,7 +619,6 @@ def prune_interrupted_cache_artifacts() -> None:
         "avs-tree",
         "avs-subtree",
         "avs-auto",
-        "archive-tree",
         "archive-extract",
         "base-hdf",
         "pfs-partitions",
@@ -636,7 +635,6 @@ def prune_build_caches(
     avs_cache_key: str,
     menu_subtree_cache_keys: list[str],
     autoentries_cache_key: str | None,
-    archive_tree_cache_key: str | None,
     archive_extract_cache_keys: set[str],
     pfs_partition_cache_key: str | None,
 ) -> None:
@@ -655,9 +653,6 @@ def prune_build_caches(
 
     auto_keep = [autoentries_cache_key] if autoentries_cache_key else []
     prune_cache_root(util.path(cache_root, "avs-auto"), keep_dirs=auto_keep)
-
-    archive_tree_keep = [archive_tree_cache_key] if archive_tree_cache_key else []
-    prune_cache_root(util.path(cache_root, "archive-tree"), keep_dirs=archive_tree_keep)
 
     prune_cache_root(util.path(cache_root, "archive-extract"), keep_dirs=sorted(archive_extract_cache_keys))
 
@@ -882,7 +877,7 @@ def build_top_level_menu_with_cache(
 
 # -----------------------------------------------------------------------------
 
-def get_archive_tree_cache_state(entries) -> dict:
+def archive_manifest(entries) -> dict:
     archive_keys = []
     for entry in entries:
         arc_path = get_archive_path(entry)
@@ -896,7 +891,7 @@ def get_archive_tree_cache_state(entries) -> dict:
         })
     return {
         "archives": hash_payload(sorted(archive_keys, key=lambda row: row["id"])),
-        "behavior": ARCHIVE_TREE_BEHAVIOR_FINGERPRINT,
+        "behavior": ARCHIVE_BEHAVIOR_FINGERPRINT,
     }
 
 def archive_entry_states(entries):
@@ -912,7 +907,7 @@ def archive_entry_states(entries):
 
 def try_append_archives(clone_path, entries, current, workspace_state):
     previous = workspace_state.get("archive_entries")
-    if (not previous or workspace_state.get("archive_behavior") != ARCHIVE_TREE_BEHAVIOR_FINGERPRINT
+    if (not previous or workspace_state.get("archive_behavior") != ARCHIVE_BEHAVIOR_FINGERPRINT
             or not Path(clone_path, "DH1", "WHD").is_dir()
             or any(current.get(i) != value for i, value in previous.items())):
         return False
@@ -935,38 +930,12 @@ def try_append_archives(clone_path, entries, current, workspace_state):
                 if destination.name.casefold() in names[parent]:
                     return False
             workspace_state.pop("archive_entries", None)
-            workspace_state.pop("archive_tree_cache_key", None)
+            workspace_state.pop("archive_fingerprint", None)
             save_workspace_state(clone_path, workspace_state)
             util.copytree(str(source), str(target))
     print(" > Appended {} archive(s); preserved existing extracted files".format(len(added)))
     return True
 
-
-def get_archive_tree_cache_key(cache_state: dict) -> str:
-    return hash_payload(cache_state)
-
-def get_archive_tree_cache_path(cache_key: str) -> str:
-    return util.path(paths.cache(), "archive-tree", cache_key, "WHD")
-
-def restore_archive_tree_cache(cache_key: str, clone_path: str) -> bool:
-    cache_path = get_archive_tree_cache_path(cache_key)
-    if not util.is_dir(cache_path):
-        return False
-    util.clone_tree(cache_path, util.path(clone_path, "DH1", "WHD"))
-    return True
-
-def save_archive_tree_cache(cache_key: str, clone_path: str) -> None:
-    source_path = util.path(clone_path, "DH1", "WHD")
-    if not util.is_dir(source_path):
-        return
-    cache_path = get_archive_tree_cache_path(cache_key)
-    cache_root = os.path.dirname(cache_path)
-    tmp_root = cache_root + ".tmp"
-    util.rm_path(tmp_root)
-    util.make_dir(tmp_root)
-    util.clone_tree(source_path, util.path(tmp_root, "WHD"))
-    util.rm_path(cache_root)
-    os.rename(tmp_root, cache_root)
 
 def get_menu_subtree_cache_keys(menu, db_path: str, base_avs: str, runscript_template_path: str, args) -> list[str]:
     items = flatten_top_level_menu_items(menu)
@@ -981,7 +950,7 @@ def get_pfs_partition_cache_state(
     base_hdf_cache_dir: str,
     menu_subtree_cache_keys: list[str],
     autoentries_cache_key: str | None,
-    archive_tree_cache_key: str,
+    archive_fingerprint: str,
     layer_sources: list[tuple[str, str]],
     add_dirs: list[str] | None,
     base_avs: str = "data/avs",
@@ -1005,7 +974,7 @@ def get_pfs_partition_cache_state(
         "base_hdf_cache_dir": base_hdf_cache_dir,
         "menu_subtrees": menu_subtree_cache_keys,
         "autoentries_cache_key": autoentries_cache_key or "",
-        "archive_tree_cache_key": archive_tree_cache_key,
+        "archive_fingerprint": archive_fingerprint,
         "layers": layers,
         "launcher_binaries": hash_payload([
             fingerprint_file(str(Path(root)/name))
@@ -1510,6 +1479,7 @@ def main():
     parser.add_argument("--no-build-cache", action="store_true", help="build directly without reading or saving reusable build trees")
     parser.add_argument("--prepare-only", action="store_true", help="finish DH0 and DH1 without making an image")
     parser.add_argument("--stage-id", help="identify a completed preparation for downstream packaging")
+    parser.add_argument("--force-full", action="store_true", help="budget for a forced full clone")
     parser.add_argument("--incremental", action="store_true", help="prepare a transactional incremental Amiberry image update")
     parser.add_argument("--image-size-bytes", type=int, default=DEFAULT_IMAGE_SIZE_BYTES,
                         help="maximum whole-image size in decimal bytes (default: %(default)s bytes; 0 sizes to payload)")
@@ -1559,6 +1529,21 @@ def main():
                 raise FileNotFoundError('Static ECS artwork missing; run make ecs-artwork first')
         timings = []
 
+        config_base_name = Path(args.config_file).stem
+        config_dir = os.path.dirname(args.config_file)
+        layers_path = Path(args.config_file).with_suffix('.layers.yaml')
+        layers = util.yaml_load(str(layers_path)) if layers_path.is_file() else []
+        if not isinstance(layers, list):
+            raise ValueError(f"layers definition not a list ({layers_path})")
+        if not (args.only_avs_tree or args.prepare_only):
+            output_image = util.path(args.out_dir or '.', config_base_name + ".hdf")
+            cold = (args.all_games and args.all_demoscene and
+                    (args.no_build_cache or not (Path(paths.cache()) / 'archive-extract').is_dir()))
+            roots = [Path(config_dir) / src for layer in layers if isinstance(layer, dict)
+                     for src, dst in layer.items() if dst == '/']
+            preflight_space(Path(output_image), config_base_name, args.image_size_bytes,
+                            args.incremental, paths.tmp(), cold=cold, force=args.force_full, layers=roots)
+
         db_path = "data/db/titles.sqlite3"
         if args.prepare_only:
             util.make_dir(paths.tmp())
@@ -1578,9 +1563,6 @@ def main():
                     raise ValueError('Ambiguous ECS fallback families; curate configs/ecs-preferred-versions.json: ' + ', '.join(r['title'] for r in ambiguous))
                 db = ECSDatabase(db, selector)
 
-        if args.out_dir:
-            out_dir = args.out_dir
-
         clone_path = paths.tmp()
         amiga_boot_path = util.path(clone_path, "DH0")
         amiga_data_path = util.path(clone_path, "DH1")
@@ -1597,8 +1579,6 @@ def main():
             raise IOError("data dir not found ({})".format(data_dir))
 
         # parse configuration
-        config_dir = os.path.dirname(args.config_file)
-        config_base_name = os.path.splitext(os.path.basename(args.config_file))[0]
 
         runscript_template_path = util.path(config_dir, config_base_name) + ".runscript"
         if not util.is_file(runscript_template_path):
@@ -1643,7 +1623,8 @@ def main():
                 if workspace_state.get("base_hdf") != base_hdf_state["base_hdf"] or workspace_state.get("base_hdf_cache_dir") != base_hdf_state["base_hdf_cache_dir"]:
                     util.rm_path(amiga_boot_path)
                     workspace_state.pop("avs_cache_key", None)
-                    workspace_state.pop("archive_tree_cache_key", None)
+                    workspace_state.pop("archive_entries", None)
+                    workspace_state.pop("archive_fingerprint", None)
             with timed_step(timings, "workspace prepare"):
                 util.make_dir(amiga_boot_path)
 
@@ -1721,7 +1702,7 @@ def main():
                 args,
             )
         autoentries_cache_key = None
-        archive_tree_cache_key = None
+        archive_fingerprint = None
         archive_extract_cache_keys = set()
         pfs_partition_cache_key = None
 
@@ -1850,44 +1831,32 @@ def main():
         if not args.only_avs_tree:
             with timed_step(timings, "extract archives"):
                 print("Extracting {} content archives...".format(len(collection.by_id.items())))
-                archive_tree_cache_key = get_archive_tree_cache_key(get_archive_tree_cache_state(collection.ids()))
+                archive_fingerprint = hash_payload(archive_manifest(collection.ids()))
                 current_archive_entries = archive_entry_states(collection.ids())
-                archive_tree_restored = False
                 workspace_archive_path = util.path(clone_path, "DH1", "WHD")
                 if args.no_build_cache:
                     util.rm_path(workspace_archive_path)
                     extract_entries(clone_path, collection.ids(), verbose=True, use_cache=False,
                                     isolate=independent)
-                elif workspace_state.get("archive_tree_cache_key") == archive_tree_cache_key and util.is_dir(workspace_archive_path):
-                    archive_tree_restored = True
+                elif (workspace_state.get("archive_behavior") == ARCHIVE_BEHAVIOR_FINGERPRINT
+                      and workspace_state.get("archive_entries") == current_archive_entries
+                      and util.is_dir(workspace_archive_path)):
                     print(" > Reusing cached archive workspace")
                 elif try_append_archives(clone_path, list(collection.ids()), current_archive_entries, workspace_state):
-                    archive_tree_restored = True
                     workspace_state["appended_workspace"] = True
                 else:
                     # Invalidate before replacing the staged tree.
                     workspace_state.pop("archive_entries", None)
-                    workspace_state.pop("archive_tree_cache_key", None)
+                    workspace_state.pop("archive_fingerprint", None)
                     save_workspace_state(clone_path, workspace_state)
                     util.rm_path(workspace_archive_path)
-                    print(" > Checking cached archive tree...")
-                    with timed_step(timings, "archive tree restore"):
-                        archive_tree_restored = restore_archive_tree_cache(archive_tree_cache_key, clone_path)
-                    if archive_tree_restored:
-                        print(" > Using cached archive tree")
-                    else:
-                        print(" > Rebuilding archive tree...")
-                        extract_entries(clone_path, collection.ids(), verbose=True)
-                        print(" > Saving cached archive tree...")
-                        with timed_step(timings, "archive tree save"):
-                            save_archive_tree_cache(archive_tree_cache_key, clone_path)
-                workspace_state["archive_tree_cache_key"] = archive_tree_cache_key
+                    extract_entries(clone_path, collection.ids(), verbose=True)
+                workspace_state["archive_fingerprint"] = archive_fingerprint
                 workspace_state["archive_entries"] = current_archive_entries
-                workspace_state["archive_behavior"] = ARCHIVE_TREE_BEHAVIOR_FINGERPRINT
+                workspace_state["archive_behavior"] = ARCHIVE_BEHAVIOR_FINGERPRINT
                 if not args.no_build_cache:
                     archive_extract_cache_keys = get_archive_extract_cache_keys(collection.ids())
 
-        layers = []
         # DH1/AVS is the shared-layer staging directory for AGA builds. Discard
         # the previous hi-res output before staging, so removed/renamed assets
         # cannot leak back into the medium-resolution source tree.
@@ -1903,11 +1872,7 @@ def main():
         # copy layers
         with timed_step(timings, "copy layers"):
             print("Adding layers...")
-            layers_path = util.path(config_dir, config_base_name) + ".layers.yaml"
-            if util.is_file(layers_path):
-                layers = util.yaml_load(layers_path)
-                if not isinstance(layers, list):
-                    raise ValueError("layers definition not a list ({})".format(layers_path))
+            if layers:
                 for layer in layers:
                     if not (isinstance(layer, dict) and len(layer.keys()) == 1):
                         raise ValueError("layer definition malformed: {}".format(layer))
@@ -2020,13 +1985,12 @@ def main():
         # build PFS container
         if not (args.only_avs_tree or args.prepare_only):
             with timed_step(timings, "build pfs image"):
-                output_image = util.path(out_dir, config_base_name + ".hdf")
                 if args.incremental:
                     prepare_plan(clone_path, output_image, None, config_base_name,
                                  util.path("data", "pfs3", "pfs3.bin"),
                                  image_size_bytes=args.image_size_bytes,
                                  boot_extra_bytes=args.boot_extra_bytes)
-                    print(" > Reusing existing partition layout; capacity is checked during incremental comparison")
+                    print(" > Partition capacity will be checked during incremental comparison")
                 else:
                     layer_sources = []
                     for layer in layers:
@@ -2036,7 +2000,7 @@ def main():
                         base_hdf_state["base_hdf_cache_dir"],
                         menu_subtree_cache_keys,
                         autoentries_cache_key,
-                        archive_tree_cache_key,
+                        archive_fingerprint,
                         layer_sources,
                         args.add_dirs,
                         base_avs=base_avs,
@@ -2055,6 +2019,7 @@ def main():
                     else:
                         print(" > Using cached partition sizes")
                     Path(clone_path, PLAN_NAME).unlink(missing_ok=True)
+                    full_image_space(Path(output_image), pfs_partitions, replace=True)
                     build_pfs(output_image, clone_path, True, partitions=list(pfs_partitions))
 
         with timed_step(timings, "prune caches"):
@@ -2064,7 +2029,6 @@ def main():
                     avs_cache_key,
                     menu_subtree_cache_keys,
                     autoentries_cache_key,
-                    archive_tree_cache_key,
                     archive_extract_cache_keys,
                     pfs_partition_cache_key,
                 )
@@ -2077,12 +2041,11 @@ def main():
                 clone_script = util.path(os.path.dirname(args.config_file), config_base_name) + ".clonescript"
                 if util.is_file(cloner_adf) and util.is_file(cloner_cfg_amiberry) and util.is_file(clone_script):
                     print("Copying cloner config...")
-                    output_hdf_path = util.path(out_dir, config_base_name + ".hdf")
                     target_hdf_link_path = util.path(clone_path, "target.hdf")
                     shutil.copyfile(cloner_adf, util.path(clone_path, "boot.adf"))
                     util.make_dir(os.path.dirname(target_hdf_link_path))
                     util.rm_path(target_hdf_link_path)
-                    os.symlink(output_hdf_path, target_hdf_link_path)
+                    os.symlink(os.path.abspath(output_image), target_hdf_link_path)
                     # create amiberry config from template
                     with open(cloner_cfg_amiberry, 'r') as f:
                         cfg = f.read()

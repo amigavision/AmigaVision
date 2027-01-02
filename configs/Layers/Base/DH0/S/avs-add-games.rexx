@@ -1,10 +1,14 @@
-/* Add Games: requester wizard for user-owned Favorites. Requires AmigaOS 3.x. */
+/* Custom games: run without arguments to add, or with REMOVE to uninstall. */
 options results
 trace off
 numeric digits 12
 signal on syntax
 signal on halt
 address command
+arg action
+removing = (strip(action) = 'REMOVE')
+caption = 'Add Games'
+if removing then caption = 'Remove Game'
 work = ''
 entry = ''
 published = 0
@@ -16,9 +20,11 @@ if ~exists('Saves:') then call fail 'The Saves: drive is not available.'
 /* ARexx releases the port on exit, even when cleanup is interrupted. */
 portname = 'AVS.ADDGAMES'
 if ~openport(portname) then do
-  if show('P', portname) then call fail 'Add Games is already open.'
+  if show('P', portname) then call fail 'Another game operation is already active.'
   call fail 'Cannot open the Add Games message port.'
 end
+favorites = 'Saves:WHDSaves/Favorites'
+if removing then signal uninstall
 source = pick('Select LhA, .slave or binary', 'SYS:', '', '')
 if source = '' then signal cancelled
 call safe source
@@ -36,12 +42,12 @@ payload = work || '/game'
 call ensure payload
 /* Startup assigns WHDSaves: here when the Saves volume is present. */
 call ensure 'Saves:WHDSaves'
-favorites = 'Saves:WHDSaves/Favorites'
 call ensure favorites
 base = basename(source)
 if translate(right(base, 4)) = '.LHA' then do
   kind = 'archive'
-  'LhA x -q 'quote(source)' 'quote(payload || '/')' >NIL:'
+  say 'Unpacking LhA...'
+  'LhA x 'quote(source)' 'quote(payload || '/')
   if rc ~= 0 then call fail 'The archive could not be extracted. Check the archive and free space on Saves:.'
   slaves = ''
   call findslaves payload
@@ -129,9 +135,10 @@ width = imagewidth
 height = imageheight
 planes = imagedepth
 images = 0
-artdrawer = dirname(source)
+if kind = 'archive' then artdrawer = dirname(target)
+else artdrawer = dirname(source)
 do i = 1 to 4 while artwork
-  image = pick('IFF ' || i || '/4 ' || width || 'x' || height || ' (optional)', artdrawer, '', 'PATTERN "#?.iff"')
+  image = pick('IFF ' || i || '/4 ' || width || 'x' || height || ' (optional)', artdrawer, '', 'PATTERN "#?.iff" NEGATIVE "Skip"')
   if image = '' then leave
   call safe image
   artdrawer = dirname(image)
@@ -164,7 +171,7 @@ written = writech('launch', script)
 call close 'launch'
 if written ~= length(script) then call fail 'Cannot save the launcher. Check free space.'
 if ~open('note', work || '/.note', 'WRITE') then call fail 'Cannot write game information.'
-text = title || '0a0a'x || 'Custom game stored on Saves:.' || '0a'x
+text = title || '0a0a'x || 'Custom game stored on Saves:' || '0a'x
 written = writech('note', text)
 call close 'note'
 if written ~= length(text) then call fail 'Cannot save game information.'
@@ -183,9 +190,77 @@ if rc ~= 0 then call fail 'Could not install game information.'
 if rc ~= 0 then call fail 'Could not install the Favorite.'
 published = 0
 call cleanup
-call notice 'Game added. Open Favorites in AmigaVision to play. The game and images are stored on Saves:.'
+call notice 'Game added.' || '0a'x || 'Open Favorites in AmigaVision to play.' || '0a'x ||,
+  'The game and images are stored on Saves:.'
 address command 'Delete 'quote(capture)' QUIET >NIL:'
 exit 0
+
+uninstall:
+  root = 'Saves:CustomGames'
+  if ~exists(root) then call fail 'No custom games installed.'
+  drawers = showdir(root, 'D', '0a'x)
+  if drawers = '' then call fail 'No custom games installed.'
+  selected = pick('Select a custom game drawer', root, '', 'DRAWERSONLY POSITIVE "Next"')
+  if selected = '' then signal cancelled
+  selected = strip(selected, 'T', '/')
+  call safe selected
+  /* Only use an actual immediate child, never an arbitrary requester path. */
+  installed = ''
+  do while drawers ~= ''
+    parse var drawers title '0a'x drawers
+    if translate(selected) == translate(root || '/' || title) then do
+      installed = root || '/' || title
+      leave
+    end
+  end
+  if installed = '' then call fail 'Choose a game directly inside Saves:CustomGames.'
+  if title = '.' | title = '..' | translate(title) = '.ADDING' | left(translate(title), 8) = '.ADDING-' then
+    call fail 'Choose an installed game, not an import drawer.'
+  if ~exists(installed) then call fail 'The selected game drawer is no longer available.'
+  entry = favorites || '/' || title
+  /* A removed Favorite may have been replaced by a different game. */
+  linked = 0
+  if exists(entry || '.run') then do
+    if ~open('launcher', entry || '.run', 'READ') then call fail 'Cannot check the Favorite.'
+    first = readln('launcher')
+    cdline = translate(readln('launcher'))
+    call close 'launcher'
+    prefix = 'CD "' || translate(installed)
+    linked = (first == 'FailAt 21') & (cdline == (prefix || '"') |,
+      left(cdline, length(prefix)+1) == (prefix || '/'))
+    if ~linked then call fail 'A different Favorite uses this name. Nothing deleted.'
+  end
+  prompt = 'Permanently delete this game drawer?' || '0a'x || installed
+  if linked then prompt = prompt || '0a'x || 'Its Favorite and images will also be deleted.'
+  if choice(prompt, 'Delete|Cancel') ~= 1 then signal cancelled
+  /* Delete only wizard assets. Keep the launcher until the other files are gone. */
+  if linked then do
+    do n = 2 to 4
+      stem = entry || '-' || n
+      if ~exists(stem || '.run') then call erase stem || '.iff'
+    end
+    call erase entry || '.iff'
+    call erase entry || '.txt'
+    call erase entry || '.run'
+  end
+  call erase installed, 'ALL'
+  call notice 'Custom game removed.'
+  call cleanup
+  exit 0
+
+erase:
+  parse arg victim, flags
+  if ~exists(victim) then return
+  /* Delete expands AmigaDOS patterns even inside double quotes. */
+  literal = ''
+  do idx = 1 to length(victim)
+    ch = substr(victim, idx, 1)
+    if pos(ch, "#?[]()~|'%*") > 0 then literal = literal || "'"
+    literal = literal || ch
+  end
+  address command 'Delete 'quote(literal)' 'flags' QUIET >NIL:'
+  if rc ~= 0 | exists(victim) then call fail 'Removal incomplete. Could not delete:' || '0a'x || victim
+  return
 
 pick: procedure expose capture work entry published installed
   parse arg title, drawer, file, extra
@@ -203,21 +278,22 @@ pick: procedure expose capture work entry published installed
   if left(answer, 1) = '"' & right(answer, 1) = '"' then answer = substr(answer, 2, length(answer) - 2)
   return answer
 
-choice: procedure expose capture work entry published installed
+choice: procedure expose capture work entry published installed caption
   parse arg message, gadgets
   buttons = ''
   do while gadgets ~= ''
     parse var gadgets label '|' gadgets
     buttons = buttons || ' ' || quote(label)
   end
-  address command 'RequestChoice "Add Games" 'quote(message)buttons' >'quote(capture)
+  address command 'RequestChoice 'quote(caption)' 'quote(message)buttons' >'quote(capture)
+  if rc ~= 0 then return 0
   if ~open('answer', capture, 'READ') then return 0
   answer = strip(readln('answer'))
   call close 'answer'
   if ~datatype(answer, 'W') then return 0
   return answer
 
-notice: procedure expose capture work entry published installed
+notice: procedure expose capture work entry published installed caption
   parse arg message
   call choice message, 'OK'
   return
@@ -239,6 +315,10 @@ quote: procedure expose work entry published installed capture
   result = ''
   do q = 1 to length(value)
     ch = substr(value, q, 1)
+    if ch = '0a'x then do
+      result = result || '*N'
+      iterate
+    end
     if ch = '*' | ch = '"' then result = result || '*'
     result = result || ch
   end
@@ -487,6 +567,7 @@ fail:
   exit 20
 
 syntax:
+  if removing then call fail 'Removal stopped. Check the game drawer and Favorites.'
   call fail 'The import stopped because of a script or file error. No new Favorite was kept.'
 
 halt:
